@@ -56,9 +56,9 @@ public sealed class SettingsWindow : Dialog
         X(L.T("保存位置", "Folder"), _s.ScreenshotDir, v => _s.ScreenshotDir = v, PlayerCore.ScreenshotDir(new Settings())),
         C(L.T("格式", "Format"), [("PNG", "png"), ("JPEG", "jpg"), ("WebP", "webp")], _s.ScreenshotFormat, v => _s.ScreenshotFormat = v),
         T(L.T("包含字幕", "Include subtitles"), _s.ScreenshotSubs, v => _s.ScreenshotSubs = v),
-        Ui.Header(L.T("文件关联", "File associations")),
-        Ui.Dim(OperatingSystem.IsWindows() ? L.T("登记后会打开系统的“默认应用”页面，在那里把 Vela 选为默认播放器。", "Registers Vela, then opens Windows Default apps so you can choose it.") : L.T("仅 Windows 可用", "Windows only")),
-        Ui.H(Win(L.T("登记为播放器", "Register"), () => { if (OperatingSystem.IsWindows()) Shell.RegisterFileTypes(); }), Win(L.T("取消登记", "Unregister"), () => { if (OperatingSystem.IsWindows()) Shell.UnregisterFileTypes(); })));
+        Ui.Header(L.T("默认播放器", "Default player")),
+        Ui.Dim(OperatingSystem.IsWindows() ? L.T("Windows 要求由你本人确认：在打开的“默认应用”页面点“设为默认值”，或为各格式选择 Vela。", "Windows needs you to confirm: on the Default apps page, choose Set default or pick Vela for each format.") : L.T("仅 Windows 可用", "Windows only")),
+        Ui.H(Win(L.T("设为默认播放器…", "Set as default player…"), () => { if (OperatingSystem.IsWindows()) { Shell.RegisterFileTypes(); Shell.OpenDefaultApps(); } }), Win(L.T("取消文件关联", "Remove file associations"), () => { if (OperatingSystem.IsWindows()) Shell.UnregisterFileTypes(); })));
 
     static Button Win(string t, Action a) { var b = Ui.Button(t, a); b.IsEnabled = OperatingSystem.IsWindows(); return b; }
 

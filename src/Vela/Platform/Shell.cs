@@ -61,8 +61,12 @@ public static partial class Shell
         }
         using (var r = Registry.CurrentUser.CreateSubKey(@"Software\RegisteredApplications")) r.SetValue("Vela", @"Software\Vela\Capabilities");
         SHChangeNotify(0x08000000, 0, 0, 0);
-        Process.Start(new ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
     }
+
+    /// <summary>打开系统“默认应用”中 Vela 的页面（Windows 11 直接定位，Windows 10 打开总页面）。</summary>
+    [SupportedOSPlatform("windows")]
+    public static void OpenDefaultApps() =>
+        Process.Start(new ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=Vela") { UseShellExecute = true });
 
     [SupportedOSPlatform("windows")]
     public static void UnregisterFileTypes()

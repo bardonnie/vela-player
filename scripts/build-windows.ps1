@@ -1,12 +1,21 @@
-# 在 Windows 上打包 x64 便携版，输出 dist\Vela-win-x64.zip
+# Builds the Windows x64 installer: dist\VelaSetup-<version>.exe
+# Needs .NET SDK 10 and NSIS 3 (https://nsis.sourceforge.io)
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot\.."
+$root = (Get-Location).Path
 if (!(Test-Path native\win-x64\libmpv-2.dll)) { throw 'Missing native\win-x64\libmpv-2.dll, see README.md' }
-$out = 'dist\Vela-win-x64'
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-dotnet publish src\Vela -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained -p:DebugType=none -o $out
+$nsis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+if (!$nsis) { $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+if (!(Test-Path $nsis)) { throw 'NSIS 3 not found' }
+$version = ([xml](Get-Content src\Vela\Vela.csproj)).SelectSingleNode('//Version').InnerText
+$src = "$root\dist\app"; $list = "$root\dist\uninstall-files.nsh"; $setup = "$root\dist\VelaSetup-$version.exe"
+if (Test-Path $src) { Remove-Item $src -Recurse -Force }
+dotnet publish src\Vela -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained -p:DebugType=none -o $src
 if ($LASTEXITCODE) { throw 'publish failed' }
-Get-ChildItem $out -Filter *.pdb | Remove-Item
-Copy-Item README.md $out
-Compress-Archive $out "$out.zip" -Force
-Write-Host "Done: $out.zip"
+Get-ChildItem $src -Recurse -Filter *.pdb | Remove-Item
+$lines = @(Get-ChildItem $src -Recurse -File | ForEach-Object { 'Delete "$INSTDIR\' + $_.FullName.Substring($src.Length + 1) + '"' })
+$lines += @(Get-ChildItem $src -Recurse -Directory | Sort-Object FullName -Descending | ForEach-Object { 'RMDir "$INSTDIR\' + $_.FullName.Substring($src.Length + 1) + '"' })
+$lines | Set-Content $list -Encoding ascii
+& $nsis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRC=$src" "/DOUT=$setup" "/DFILELIST=$list" "/DICON=$root\src\Vela\Assets\vela.ico" installer\vela.nsi
+if ($LASTEXITCODE) { throw 'makensis failed' }
+Write-Host "Done: $setup"

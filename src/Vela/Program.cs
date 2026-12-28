@@ -10,6 +10,8 @@ static class Program
     public static int Main(string[] args)
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => LogCrash(e.ExceptionObject);
+        // 供安装/卸载程序调用，不显示界面
+        if (args is ["--register" or "--unregister" or "--set-default"]) return Association(args[0]);
         // 相对路径要在转交给已运行实例之前展开
         args = args.Select(a => !a.StartsWith("--") && !Media.IsUrl(a) && (File.Exists(a) || Directory.Exists(a)) ? Path.GetFullPath(a) : a).ToArray();
         App.Settings = Settings.Load(AppPaths.Settings);
@@ -24,6 +26,19 @@ static class Program
         }
         try { return BuildAvaloniaApp().StartWithClassicDesktopLifetime([]); }
         catch (Exception e) { LogCrash(e); throw; }
+    }
+
+    static int Association(string cmd)
+    {
+        if (!OperatingSystem.IsWindows()) return 2;
+        try
+        {
+            if (cmd == "--unregister") { Shell.UnregisterFileTypes(); return 0; }
+            Shell.RegisterFileTypes();
+            if (cmd == "--set-default") Shell.OpenDefaultApps();
+            return 0;
+        }
+        catch (Exception e) { LogCrash(e); return 1; }
     }
 
     static void LogCrash(object e)

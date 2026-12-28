@@ -6,9 +6,7 @@ public static class AppPaths
     static string Init()
     {
         var env = Environment.GetEnvironmentVariable("VELA_HOME");
-        var portable = Path.Combine(AppContext.BaseDirectory, "portable_config");
         var dir = !string.IsNullOrEmpty(env) ? env
-            : Directory.Exists(portable) ? portable
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Vela");
         Directory.CreateDirectory(dir);
         return dir;

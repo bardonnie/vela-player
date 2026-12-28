@@ -1,12 +1,19 @@
 #!/bin/sh
-# 在 macOS/Linux 上交叉打包 Windows x64 便携版，输出 dist/Vela-win-x64.zip
+# 在 macOS/Linux 上生成 Windows x64 安装程序，输出 dist/VelaSetup-<版本>.exe
+# 需要 .NET SDK 10 和 NSIS 3 (macOS: brew install makensis)
 set -eu
 cd "$(dirname "$0")/.."
 [ -f native/win-x64/libmpv-2.dll ] || { echo "缺少 native/win-x64/libmpv-2.dll，获取方法见 README.md"; exit 1; }
-OUT=dist/Vela-win-x64
-rm -rf "$OUT" "$OUT.zip"
-dotnet publish src/Vela -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained -p:DebugType=none -o "$OUT"
-find "$OUT" -name "*.pdb" -delete
-cp README.md "$OUT/"
-(cd dist && zip -qr Vela-win-x64.zip Vela-win-x64)
-echo "完成: $OUT.zip"
+command -v makensis >/dev/null || { echo "缺少 makensis"; exit 1; }
+VERSION=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' src/Vela/Vela.csproj)
+SRC="$PWD/dist/app"; LIST="$PWD/dist/uninstall-files.nsh"; SETUP="$PWD/dist/VelaSetup-$VERSION.exe"
+rm -rf "$SRC"
+dotnet publish src/Vela -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained -p:DebugType=none -o "$SRC"
+find "$SRC" -name "*.pdb" -delete
+# 卸载清单：先删文件，再由深到浅删空目录
+(cd "$SRC"
+ find . -type f | sed 's|^\./||; s|/|\\|g; s|.*|Delete "$INSTDIR\\&"|'
+ find . -mindepth 1 -type d | sort -r | sed 's|^\./||; s|/|\\|g; s|.*|RMDir "$INSTDIR\\&"|') > "$LIST"
+# NSIS 在 C locale 下无法读取 UTF-8 脚本
+LC_ALL=en_US.UTF-8 makensis -V2 -INPUTCHARSET UTF8 -DVERSION="$VERSION" -DSRC="$SRC" -DOUT="$SETUP" -DFILELIST="$LIST" -DICON="$PWD/src/Vela/Assets/vela.ico" installer/vela.nsi
+echo "完成: $SETUP"
