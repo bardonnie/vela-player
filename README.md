@@ -1,5 +1,7 @@
 # Vela Player
 
+**简体中文** · [繁體中文](docs/README.zh-Hant.md) · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Русский](docs/README.ru.md)
+
 参考 [IINA](https://github.com/iina/iina) 设计的 Windows 播放器：以 libmpv 为播放内核，界面用 C# / Avalonia 编写。未使用 IINA 的源代码。
 
 ## 安装
@@ -62,6 +64,7 @@ Vela.exe [文件或网址…] [--append] [--new-window] [--cmd=命令]
 - `src/Vela/Lang` 各语言翻译，以英文原文为键；简体中文和英文写在代码的 `L.T("中文", "English")` 里。新增语言时加一个 JSON，并登记到 `Core/L.cs`
 - `installer` 安装程序脚本 (NSIS)
 - `src/Vela/Platform` 单实例、文件关联、防休眠、系统媒体控制
+- `docs` 其他语言的 README
 
 ## 许可证
 
