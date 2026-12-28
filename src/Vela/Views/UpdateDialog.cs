@@ -14,11 +14,11 @@ public sealed class UpdateDialog : Dialog
 {
     readonly CancellationTokenSource _cts = new();
 
-    public UpdateDialog(UpdateInfo u, Settings s, Action quit) : base(L.T("发现新版本", "Update available"), 480, 380, false)
+    public UpdateDialog(UpdateInfo u, Settings s, Action quit) : base(L.T("发现新版本", "Update available"), 540, 390, false)
     {
         var auto = u.CanInstall && Shell.IsInstalled;
         var title = new TextBlock { Text = $"Vela {u.Version}", FontSize = 20, FontWeight = FontWeight.SemiBold };
-        var info = Ui.Dim(L.T($"当前版本 {Updater.Current}", $"You have {Updater.Current}") + (u.Size > 0 ? L.T($"，下载大小 {u.Size / 1048576.0:0} MB", $", {u.Size / 1048576.0:0} MB download") : ""));
+        var info = Ui.Dim(L.F("当前版本 {0}", "You have {0}", Updater.Current) + (u.Size > 0 ? L.F("，下载大小 {0:0} MB", ", {0:0} MB download", u.Size / 1048576.0) : ""));
         var notes = new ScrollViewer { Content = new TextBlock { Text = u.Notes, TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 12) };
         var status = Ui.Dim(auto ? L.T("更新时 Vela 会关闭，装好后自动重新打开。设置和播放历史会保留。", "Vela closes to update, then reopens. Your settings and history are kept.") : L.T("将在浏览器中打开下载页面。", "Opens the download page in your browser."));
         var bar = new ProgressBar { Maximum = 1, Height = 4, IsVisible = false, Margin = new Thickness(0, 8, 0, 0) };
@@ -32,7 +32,7 @@ public sealed class UpdateDialog : Dialog
             try
             {
                 using var http = OnlineSubtitles.CreateClient(s);
-                var file = await new Updater(http).Download(u, v => Dispatcher.UIThread.Post(() => { bar.Value = v; status.Text = L.T($"正在下载… {v:P0}", $"Downloading… {v:P0}"); }), _cts.Token);
+                var file = await new Updater(http).Download(u, v => Dispatcher.UIThread.Post(() => { bar.Value = v; status.Text = L.F("正在下载… {0:P0}", "Downloading… {0:P0}", v); }), _cts.Token);
                 if (_cts.IsCancellationRequested) return;
                 Process.Start(new ProcessStartInfo(file, "/UPDATE") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(file)! })!.Dispose();
                 Close(); quit();

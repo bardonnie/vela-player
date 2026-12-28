@@ -146,7 +146,7 @@ public sealed class QuickPanel : UserControl
         return Ui.V(
             Ui.Header(L.T("主字幕", "Subtitle")), TrackPicker("sub", "sid", _p.Tracks, t => t.Selected && t.Id != sid2),
             Ui.Header(L.T("第二字幕", "Secondary subtitle")), TrackPicker("sub", "secondary-sid", _p.Tracks, t => t.Id == sid2),
-            Ui.H(Ui.Button(L.T("加载字幕…", "Load file…"), () => _action("@load-subtitle")), Ui.Button(L.T("在线查找…", "Search online…"), () => _action("@find-subtitle"))),
+            Ui.Wrap(Ui.Button(L.T("加载字幕…", "Load file…"), () => _action("@load-subtitle")), Ui.Button(L.T("在线查找…", "Search online…"), () => _action("@find-subtitle"))),
             Ui.Row(L.T("显示字幕", "Show subtitles"), Ui.Toggle(_p.Mpv.Get("sub-visibility") != "no", v => _p.Mpv.Set("sub-visibility", v))),
             Ui.Header(L.T("同步与位置", "Sync and position")),
             Prop(L.T("字幕延迟", "Subtitle delay"), "sub-delay", -10, 10, 0, 0.1, Sec),

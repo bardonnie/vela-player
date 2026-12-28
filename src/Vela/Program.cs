@@ -18,6 +18,7 @@ static class Program
         args = args.Select(a => !a.StartsWith("--") && !Media.IsUrl(a) && (File.Exists(a) || Directory.Exists(a)) ? Path.GetFullPath(a) : a).ToArray();
         App.Settings = Settings.Load(AppPaths.Settings);
         L.Init(App.Settings.Language);
+        if (!File.Exists(AppPaths.Settings)) App.Settings.SubLang = L.DefaultSubLangs;
         if (App.Settings.SingleInstance && !args.Contains("--new-window") && SingleInstance.TrySend(args)) return 0;
         App.Args = args;
         if (Mpv.Native.LoadError() is { } err)

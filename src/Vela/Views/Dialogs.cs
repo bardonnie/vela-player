@@ -54,7 +54,7 @@ public sealed class GotoDialog : Dialog
 
 public sealed class AboutDialog : Dialog
 {
-    public AboutDialog() : base(L.T("关于 Vela", "About Vela"), 420, 260, false)
+    public AboutDialog() : base(L.T("关于 Vela", "About Vela"), 440, 300, false)
     {
         var p = Ui.V(new TextBlock { Text = "Vela Player " + typeof(App).Assembly.GetName().Version?.ToString(3), FontSize = 20, FontWeight = FontWeight.SemiBold },
             new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("以 mpv 为播放内核、参考 IINA 设计的 Windows 播放器。", "A Windows media player built on mpv, inspired by IINA.") },
@@ -109,8 +109,8 @@ public sealed class InspectorWindow : Dialog
         [
             [("", L.T("文件", "File"), ""), ("path", L.T("路径", "Path"), ""), ("file-format", L.T("格式", "Format"), ""), ("file-size", L.T("大小", "Size"), "size"), ("duration", L.T("时长", "Duration"), "time"), ("chapters", L.T("章节数", "Chapters"), ""), ("editions", L.T("版本数", "Editions"), "")],
             [("", L.T("视频", "Video"), ""), ("video-codec", L.T("编码", "Codec"), ""), ("video-params/w", L.T("宽", "Width"), ""), ("video-params/h", L.T("高", "Height"), ""), ("container-fps", L.T("帧率", "Frame rate"), ""), ("estimated-vf-fps", L.T("实际帧率", "Measured rate"), ""), ("video-bitrate", L.T("码率", "Bitrate"), "bps"), ("video-params/pixelformat", L.T("像素格式", "Pixel format"), ""), ("video-params/primaries", L.T("色域", "Primaries"), ""), ("video-params/gamma", L.T("传递函数", "Transfer"), ""), ("hwdec-current", L.T("硬件解码", "Hardware decoding"), ""), ("frame-drop-count", L.T("输出丢帧", "Dropped by output"), ""), ("decoder-frame-drop-count", L.T("解码丢帧", "Dropped by decoder"), "")],
-            [("", L.T("音频", "Audio"), ""), ("audio-codec", L.T("编码", "Codec"), ""), ("audio-params/samplerate", L.T("采样率", "Sample rate"), ""), ("audio-params/hr-channels", L.T("声道", "Channels"), ""), ("audio-params/format", L.T("采样格式", "Format"), ""), ("audio-bitrate", L.T("码率", "Bitrate"), "bps"), ("current-ao", L.T("输出", "Output"), ""), ("avsync", L.T("音画差", "A/V sync"), "")],
-            [("", L.T("缓存", "Cache"), ""), ("demuxer-cache-duration", L.T("已缓存秒数", "Buffered seconds"), ""), ("cache-speed", L.T("下载速度", "Speed"), "Bps")],
+            [("", L.T("音频", "Audio"), ""), ("audio-codec", L.T("编码", "Codec"), ""), ("audio-params/samplerate", L.T("采样率", "Sample rate"), ""), ("audio-params/hr-channels", L.T("声道", "Channels"), ""), ("audio-params/format", L.T("采样格式", "Sample format"), ""), ("audio-bitrate", L.T("码率", "Bitrate"), "bps"), ("current-ao", L.T("输出", "Output"), ""), ("avsync", L.T("音画差", "A/V sync"), "")],
+            [("", L.T("缓存", "Cache"), ""), ("demuxer-cache-duration", L.T("已缓存秒数", "Buffered seconds"), ""), ("cache-speed", L.T("下载速度", "Download speed"), "Bps")],
         ];
         var live = new List<(string, string, TextBlock)>();
         foreach (var g in groups)
@@ -188,7 +188,7 @@ public sealed class SubtitleSearchWindow : Dialog
     {
         var http = OnlineSubtitles.CreateClient(p.Settings); var svc = new OnlineSubtitles(p.Settings, http); Closed += (_, _) => http.Dispose();
         var file = p.FilePath; var q = new TextBox { Text = file == "" ? "" : System.IO.Path.GetFileNameWithoutExtension(Media.NameOf(file)) };
-        var langs = new TextBox { Text = "zh-cn,zh-tw,en", Width = 130 };
+        var langs = new TextBox { Text = L.SubtitleSearchLangs, Width = 130 };
         var status = Ui.Dim(svc.Configured ? L.T("搜索会把关键词和文件哈希发送给字幕网站。", "Searching sends the keywords and file hash to the subtitle sites.") : L.T("需要先在“设置 → 字幕”里填写 OpenSubtitles API Key 或射手网(伪) Token。", "First add an OpenSubtitles API key or assrt token in Settings → Subtitles."));
         var list = new ListBox(); list.Classes.Add("flat");
         list.ItemTemplate = new FuncDataTemplate<SubtitleResult>((r, _) => r == null ? null : Ui.V(new TextBlock { Text = r.Name, TextWrapping = TextWrapping.Wrap }, Ui.Dim($"{r.Source}  ·  {r.Lang}  ·  {r.Info}")));
@@ -202,7 +202,7 @@ public sealed class SubtitleSearchWindow : Dialog
                 string? hash = null;
                 if (File.Exists(file)) try { hash = await Task.Run(() => OnlineSubtitles.Hash(file)); } catch (IOException) { }
                 var (res, err) = await svc.Search(q.Text, hash, langs.Text ?? "");
-                list.ItemsSource = res; status.Text = L.T($"找到 {res.Count} 条", $"{res.Count} result(s)") + (err.Count > 0 ? "  ·  " + string.Join("; ", err) : "");
+                list.ItemsSource = res; status.Text = L.F("找到 {0} 条", "{0} result(s)", res.Count) + (err.Count > 0 ? "  ·  " + string.Join("; ", err) : "");
             }
             finally { go.IsEnabled = svc.Configured; }
         }

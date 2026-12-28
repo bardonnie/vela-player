@@ -48,6 +48,8 @@ public static class Ui
     public static TextBlock Dim(string t) { var x = new TextBlock { Text = t, TextWrapping = TextWrapping.Wrap }; x.Classes.Add("dim"); return x; }
 
     public static StackPanel H(params Control[] c) { var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 }; p.Children.AddRange(c); return p; }
+    /// <summary>横向排列，放不下时换行。</summary>
+    public static WrapPanel Wrap(params Control[] c) { var p = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 }; p.Children.AddRange(c); return p; }
     public static StackPanel V(params Control[] c) { var p = new StackPanel { Spacing = 6 }; p.Children.AddRange(c); return p; }
 
     /// <summary>左标签、右控件的一行。</summary>
@@ -71,7 +73,8 @@ public static class Ui
     public static ComboBox Combo<T>(IEnumerable<(string Label, T Value)> items, T current, Action<T> set, double width = 200)
     {
         var list = items.ToList();
-        var c = new ComboBox { ItemsSource = list.Select(i => i.Label).ToList(), Width = width, SelectedIndex = list.FindIndex(i => Equals(i.Value, current)) };
+        var c = new ComboBox { ItemsSource = list.Select(i => i.Label).ToList(), SelectedIndex = list.FindIndex(i => Equals(i.Value, current)) };
+        if (double.IsNaN(width)) c.HorizontalAlignment = HorizontalAlignment.Stretch; else c.MinWidth = width; // 各语言文字长短不一，允许撑宽
         c.SelectionChanged += (_, _) => { if (c.SelectedIndex >= 0) set(list[c.SelectedIndex].Value); };
         return c;
     }

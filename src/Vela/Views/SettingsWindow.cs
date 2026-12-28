@@ -44,7 +44,7 @@ public sealed class SettingsWindow : Dialog
     }
 
     Control General() => Ui.V(
-        C(L.T("语言", "Language"), [(L.T("跟随系统", "System"), "auto"), ("简体中文", "zh"), ("English", "en")], _s.Language, v => _s.Language = v, L.T("重启后生效", "Takes effect after restart")),
+        C(L.T("语言", "Language"), [(L.T("跟随系统", "System"), "auto"), .. L.Languages], _s.Language, v => _s.Language = v, L.T("重启后生效", "Takes effect after restart")),
         C(L.T("对话框主题", "Dialog theme"), [(L.T("深色", "Dark"), "dark"), (L.T("浅色", "Light"), "light"), (L.T("跟随系统", "System"), "system")], _s.Theme, v => _s.Theme = v),
         Ui.Header(L.T("播放", "Playback")),
         T(L.T("从上次位置继续播放", "Resume from last position"), _s.ResumePlayback, v => _s.ResumePlayback = v),
@@ -60,7 +60,7 @@ public sealed class SettingsWindow : Dialog
         T(L.T("包含字幕", "Include subtitles"), _s.ScreenshotSubs, v => _s.ScreenshotSubs = v),
         Ui.Header(L.T("默认播放器", "Default player")),
         Ui.Dim(OperatingSystem.IsWindows() ? L.T("Windows 要求由你本人确认：在打开的“默认应用”页面点“设为默认值”，或为各格式选择 Vela。", "Windows needs you to confirm: on the Default apps page, choose Set default or pick Vela for each format.") : L.T("仅 Windows 可用", "Windows only")),
-        Ui.H(Win(L.T("设为默认播放器…", "Set as default player…"), () => { if (OperatingSystem.IsWindows()) { Shell.RegisterFileTypes(); Shell.OpenDefaultApps(); } }), Win(L.T("取消文件关联", "Remove file associations"), () => { if (OperatingSystem.IsWindows()) Shell.UnregisterFileTypes(); })));
+        Ui.Wrap(Win(L.T("设为默认播放器…", "Set as default player…"), () => { if (OperatingSystem.IsWindows()) { Shell.RegisterFileTypes(); Shell.OpenDefaultApps(); } }), Win(L.T("取消文件关联", "Remove file associations"), () => { if (OperatingSystem.IsWindows()) Shell.UnregisterFileTypes(); })));
 
     static Button Win(string t, Action a) { var b = Ui.Button(t, a); b.IsEnabled = OperatingSystem.IsWindows(); return b; }
 

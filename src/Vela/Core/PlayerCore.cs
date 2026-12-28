@@ -302,7 +302,7 @@ public sealed class PlayerCore : IDisposable
         int at = Playlist.FindIndex(p => p.Current) + 1;
         foreach (var f in files)
             if (next) Mpv.Command("loadfile", f, "insert-at", (at++).ToString()); else Mpv.Command("loadfile", f, "append");
-        ShowOsd(L.T($"已添加 {files.Count} 个文件", $"Added {files.Count} file(s)"));
+        ShowOsd(L.F("已添加 {0} 个文件", "Added {0} file(s)", files.Count));
     }
 
     public void TogglePause()

@@ -100,7 +100,7 @@ public sealed class PlaylistPanel : UserControl
     {
         switch (what)
         {
-            case "playlist": _list.ItemsSource = _p.Playlist; _count.Text = L.T($"{_p.Playlist.Count} 项", $"{_p.Playlist.Count} items"); break;
+            case "playlist": _list.ItemsSource = _p.Playlist; _count.Text = L.F("{0} 项", "{0} items", _p.Playlist.Count); break;
             case "chapters": _chapters.ItemsSource = _p.Chapters; Show(ShowingChapters); break;
             case "chapter": _chapters.SelectedIndex = _p.CurrentChapter >= 0 && _p.CurrentChapter < _p.Chapters.Count ? (int)_p.CurrentChapter : -1; break;
             case "loop":
