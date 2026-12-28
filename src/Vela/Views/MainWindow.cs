@@ -24,11 +24,12 @@ public sealed partial class MainWindow : Window
     readonly VideoView _video = new();
     readonly Panel _root = new() { Background = Brushes.Black };
     // 标题栏
-    readonly Border _titleBar; readonly TextBlock _title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 13, Margin = new Thickness(12, 0) };
+    readonly Border _titleBar; readonly TextBlock _title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 13, Opacity = 0.85, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 0) };
+    const double TitleHeight = 38, SideWidth = 300;
     readonly Button _maxBtn, _pinBtn;
     // 控制条
     readonly Border _osc; readonly PlaySlider _slider = new(); readonly TextBlock _time = TimeText(), _dur = TimeText();
-    readonly Button _play, _volBtn, _fullBtn, _musicBtn, _pipBtn, _listBtn, _tuneBtn, _prevBtn, _nextBtn; readonly Slider _vol;
+    readonly Button _play, _volBtn, _fullBtn, _musicBtn, _pipBtn, _listBtn, _tuneBtn, _prevBtn, _nextBtn, _stopBtn, _toolBtn; readonly Slider _vol; readonly StackPanel _times;
     readonly TextBlock _trackTitle = new() { FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center }, _trackArtist = Ui.Dim("");
     readonly StackPanel _trackInfo; readonly TranslateTransform _oscMove = new();
     // 其他浮层
@@ -38,16 +39,16 @@ public sealed partial class MainWindow : Window
     readonly Border _drop; readonly Control _spinner; readonly Panel _welcome = new(); readonly PathIcon _noArt = Ui.Icon(Ui.Music);
     readonly DispatcherTimer _hide, _osdHide, _click, _save;
     readonly List<Action> _whenReady = []; bool _ready;
-    bool _updating, _needResize, _music, _pip, _onOsc; double? _hoverTime; double _hoverX;
+    bool _updating, _needResize, _music, _pip, _onOsc, _docked, _sideDocked; double? _hoverTime; double _hoverX;
     PixelPoint _savedPos; Size _savedSize; bool _savedTop;
 
-    static TextBlock TimeText() => new() { FontSize = 12, MinWidth = 46, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontFeatures = [new FontFeature { Tag = "tnum", Value = 1 }] };
+    static TextBlock TimeText() => new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontFeatures = [new FontFeature { Tag = "tnum", Value = 1 }] };
 
     public MainWindow(Settings s)
     {
         _s = s; _h = new History(AppPaths.History);
         _p = new PlayerCore(s, _h, a => Dispatcher.UIThread.Post(a));
-        Title = "Vela"; Width = 960; Height = 540; MinWidth = 320; MinHeight = 180;
+        Title = "Vela"; Width = 960; Height = 626; MinWidth = 320; MinHeight = 180;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowDecorations = WindowDecorations.BorderOnly;
         RequestedThemeVariant = ThemeVariant.Dark; Background = Brushes.Black; Topmost = s.AlwaysOnTop;
@@ -56,13 +57,17 @@ public sealed partial class MainWindow : Window
         // ---- 标题栏 ----
         _maxBtn = Ui.IconButton(Ui.Max, L.T("最大化", "Maximize"), ToggleMax, "caption");
         _pinBtn = Ui.IconButton(Ui.Pin, L.T("窗口置顶", "Always on top"), () => Run("@ontop"), "caption");
-        var menuBtn = Ui.IconButton(Ui.Menu, L.T("菜单", "Menu"), () => OpenMenu(true), "caption");
-        var caps = Ui.H(_pinBtn, Ui.IconButton(Ui.Min, L.T("最小化", "Minimize"), () => WindowState = WindowState.Minimized, "caption"), _maxBtn, Ui.IconButton(Ui.Close, L.T("关闭", "Close"), Close, "caption"));
+        _pipBtn = Ui.IconButton(Ui.Pip, L.T("画中画", "Picture in picture"), () => Run("@pip"), "caption");
+        // 左上角的名称就是主菜单入口
+        var menuBtn = Ui.IconButton(Ui.Down, L.T("菜单", "Menu"), () => OpenMenu(true), "caption");
+        var down = (Control)menuBtn.Content!; menuBtn.Content = null;
+        menuBtn.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new TextBlock { Text = "Vela", FontSize = 13.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, down } };
+        var caps = Ui.H(_pipBtn, _pinBtn, Ui.IconButton(Ui.Min, L.T("最小化", "Minimize"), () => WindowState = WindowState.Minimized, "caption"), _maxBtn, Ui.IconButton(Ui.Close, L.T("关闭", "Close"), Close, "caption"));
         caps.Spacing = 0; caps.Children[^1].Classes.Add("close"); DockPanel.SetDock(caps, Dock.Right); DockPanel.SetDock(menuBtn, Dock.Left);
         _titleBar = new Border
         {
-            Height = 34, VerticalAlignment = VerticalAlignment.Top, Child = new DockPanel { Children = { menuBtn, caps, _title } },
-            Background = new LinearGradientBrush { StartPoint = new(0, 0, RelativeUnit.Relative), EndPoint = new(0, 1, RelativeUnit.Relative), GradientStops = { new(Color.Parse("#D0000000"), 0), new(Color.Parse("#60000000"), 1) } },
+            Height = TitleHeight, VerticalAlignment = VerticalAlignment.Top, Child = new DockPanel { Children = { menuBtn, caps, _title } },
+            Background = Ui.Bar,
         };
         _titleBar.PointerPressed += (_, e) =>
         {
@@ -72,46 +77,50 @@ public sealed partial class MainWindow : Window
         };
 
         // ---- 控制条 ----
-        _play = Ui.IconButton(Ui.Play, L.T("播放/暂停", "Play/Pause"), () => { if (_p.HasFile) _p.TogglePause(); else Run("@open"); }, "big");
+        _play = Ui.IconButton(Ui.Play, L.T("播放/暂停", "Play/Pause"), () => { if (_p.HasFile) _p.TogglePause(); else Run("@open"); }, "ring");
+        _stopBtn = Ui.IconButton(Ui.Stop, L.T("停止", "Stop"), () => Run("stop"));
         _prevBtn = Ui.IconButton(Ui.Prev, L.T("上一个", "Previous"), _p.Previous); _nextBtn = Ui.IconButton(Ui.Next, L.T("下一个", "Next"), _p.Next);
         _volBtn = Ui.IconButton(Ui.Vol, L.T("静音", "Mute"), () => _p.Mpv.Set("mute", !_p.Muted));
         _vol = new Slider { Width = 90, Minimum = 0, Maximum = Math.Max(100, s.MaxVolume), Focusable = false, VerticalAlignment = VerticalAlignment.Center };
         Avalonia.Automation.AutomationProperties.SetName(_vol, L.T("音量", "Volume"));
         _vol.ValueChanged += (_, e) => { if (!_updating) _p.SetVolume(e.NewValue); };
-        _musicBtn = Ui.IconButton(Ui.Music, L.T("音乐模式", "Music mode"), () => Run("@music")); _pipBtn = Ui.IconButton(Ui.Pip, L.T("画中画", "Picture in picture"), () => Run("@pip"));
+        _musicBtn = Ui.IconButton(Ui.Music, L.T("音乐模式", "Music mode"), () => Run("@music"));
+        _toolBtn = Ui.IconButton(Ui.Tools, L.T("工具", "Tools"), OpenTools);
         _listBtn = Ui.IconButton(Ui.List, L.T("播放列表", "Playlist"), () => Run("@playlist")); _tuneBtn = Ui.IconButton(Ui.Tune, L.T("快速设置", "Quick settings"), () => Run("@quick"));
         _fullBtn = Ui.IconButton(Ui.Full, L.T("全屏", "Full screen"), () => Run("@fullscreen"));
-        var left = Ui.H(_volBtn, _vol); left.Spacing = 2;
-        var mid = Ui.H(_prevBtn, _play, _nextBtn); mid.Spacing = 4; mid.HorizontalAlignment = HorizontalAlignment.Center;
-        var right = Ui.H(_musicBtn, _pipBtn, _listBtn, _tuneBtn, _fullBtn); right.Spacing = 0; right.HorizontalAlignment = HorizontalAlignment.Right;
-        var buttons = new Grid { ColumnDefinitions = new("*,Auto,*"), Children = { left, mid, right } };
-        Grid.SetColumn(mid, 1); Grid.SetColumn(right, 2);
-        var seek = new Grid { ColumnDefinitions = new("Auto,*,Auto"), Children = { _time, _slider, _dur } };
-        Grid.SetColumn(_slider, 1); Grid.SetColumn(_dur, 2);
+        foreach (var b in new[] { _stopBtn, _prevBtn, _play, _nextBtn, _volBtn }) b.Classes.Add("play");
+        _dur.Opacity = 0.6;
+        _times = Ui.H(_time, new TextBlock { Text = "/", FontSize = 12, Opacity = 0.4, VerticalAlignment = VerticalAlignment.Center }, _dur); _times.Margin = new Thickness(6, 0, 0, 0);
+        // 播放键始终居中：左侧停止/上一个与右侧下一个/音量图标等宽，音量条放在外侧
+        var mid = Ui.H(_stopBtn, _prevBtn, _play, _nextBtn, _volBtn); mid.HorizontalAlignment = HorizontalAlignment.Center;
+        _vol.HorizontalAlignment = HorizontalAlignment.Left;
+        var right = Ui.H(_musicBtn, _toolBtn, _tuneBtn, _listBtn, _fullBtn); right.Spacing = 2; right.HorizontalAlignment = HorizontalAlignment.Right;
+        var buttons = new Grid { ColumnDefinitions = new("*,Auto,*"), Children = { _times, mid, _vol, right }, Margin = new Thickness(10, 3, 10, 7) };
+        Grid.SetColumn(mid, 1); Grid.SetColumn(_vol, 2); Grid.SetColumn(right, 2);
         _time.Cursor = _dur.Cursor = new Cursor(StandardCursorType.Hand);
         _dur.PointerPressed += (_, e) => { _s.ShowRemaining = !_s.ShowRemaining; UpdateTime(); e.Handled = true; };
         _time.PointerPressed += (_, e) => { Run("@goto"); e.Handled = true; };
         _trackArtist.HorizontalAlignment = HorizontalAlignment.Center;
         _trackInfo = new StackPanel { Children = { _trackTitle, _trackArtist }, Margin = new Thickness(8, 4, 8, 6), IsVisible = false };
-        _osc = new Border { Background = Ui.Panel, Padding = new Thickness(10, 6, 10, 8), RenderTransform = _oscMove, Child = new StackPanel { Children = { _trackInfo, buttons, seek } } };
+        _osc = new Border { Background = Ui.Bar, RenderTransform = _oscMove, Child = new StackPanel { Children = { _trackInfo, _slider, buttons } } };
         EnableOscDrag();
         _slider.Seek += (t, final) => { if (final || Environment.TickCount64 - _lastSeek > 80) { _lastSeek = Environment.TickCount64; _p.Seek(t, final); } };
         _slider.Hover += OnSliderHover;
 
         // ---- 侧栏 ----
         _list = new PlaylistPanel(_p, Run); _quick = new QuickPanel(_p, Run);
-        _side = new Border { Width = 320, HorizontalAlignment = HorizontalAlignment.Right, Background = Ui.Panel, IsVisible = false };
+        _side = new Border { Width = SideWidth, HorizontalAlignment = HorizontalAlignment.Right, Background = new SolidColorBrush(Color.Parse("#17181B")), BorderBrush = Brushes.Black, BorderThickness = new Thickness(1, 0, 0, 0), IsVisible = false };
         _side.PointerPressed += (_, e) => e.Handled = true;
 
         // ---- 提示、预览、拖放 ----
         _osd = new Border
         {
-            Background = Ui.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(16, 46), IsHitTestVisible = false, IsVisible = false, Child = new StackPanel { Children = { _osdText, _osdBar } },
+            Background = Ui.Panel, CornerRadius = new CornerRadius(3), Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(16, TitleHeight + 14), IsHitTestVisible = false, IsVisible = false, Child = new StackPanel { Children = { _osdText, _osdBar } },
         };
         _peek = new Border
         {
-            Background = Ui.Panel, CornerRadius = new CornerRadius(6), Padding = new Thickness(3), IsVisible = false, IsHitTestVisible = false,
+            Background = Ui.Panel, CornerRadius = new CornerRadius(2), Padding = new Thickness(2), IsVisible = false, IsHitTestVisible = false,
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Child = new StackPanel { Children = { _peekImg, _peekTime } },
         };
         _drop = new Border
@@ -121,7 +130,7 @@ public sealed partial class MainWindow : Window
         };
         _spinner = new Border
         {
-            Background = Ui.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(18, 12), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsVisible = false, IsHitTestVisible = false,
+            Background = Ui.Panel, CornerRadius = new CornerRadius(3), Padding = new Thickness(18, 12), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsVisible = false, IsHitTestVisible = false,
             Child = Ui.V(new TextBlock { Text = L.T("正在缓冲…", "Buffering…") }, new ProgressBar { IsIndeterminate = true, MinWidth = 120, Height = 4 }),
         };
         _noArt.Width = _noArt.Height = 90; _noArt.Foreground = new SolidColorBrush(Colors.White, 0.25); _noArt.IsVisible = false; _noArt.IsHitTestVisible = false;
@@ -200,7 +209,7 @@ public sealed partial class MainWindow : Window
         {
             case "position": UpdateTime(); break;
             case "duration": UpdateTime(); break;
-            case "pause": Ui.SetIcon(_play, _p.Paused ? Ui.Play : Ui.Pause); Awake(); if (_p.Paused) SetChrome(true); break;
+            case "pause": UpdatePlay(); Awake(); if (_p.Paused) SetChrome(true); break;
             case "volume" or "mute":
                 _updating = true; _vol.Value = _p.Volume; _updating = false;
                 Ui.SetIcon(_volBtn, _p.Muted || _p.Volume <= 0 ? Ui.Mute : Ui.Vol); break;
@@ -219,11 +228,12 @@ public sealed partial class MainWindow : Window
 
     void UpdateIdle()
     {
-        _welcome.IsVisible = _p.Idle;
+        _welcome.IsVisible = _p.Idle; _stopBtn.IsEnabled = !_p.Idle; UpdatePlay();
         if (_p.Idle) { BuildWelcome(); SetChrome(true); if (_music) ToggleMusic(); UpdateTime(); }
         UpdateTitle(); UpdateArt(); Awake();
     }
 
+    void UpdatePlay() => Ui.SetIcon(_play, _p.Paused || _p.Idle ? Ui.Play : Ui.Pause);
     void UpdateArt() => _noArt.IsVisible = _p.IsAudioOnly && !_p.HasAlbumArt;
 
     void UpdateTitle()
@@ -259,28 +269,37 @@ public sealed partial class MainWindow : Window
 
     void LayoutOsc()
     {
-        bool floating = _s.OscStyle == "floating" && !_music && !_pip && Bounds.Width >= 600;
+        bool fs = WindowState == WindowState.FullScreen, floating = _s.ControlBar == "floating" && !_music && !_pip && Bounds.Width >= 640;
+        // 固定模式下标题栏、控制栏和侧栏各占一块，不遮挡画面；全屏和画中画时改为浮在画面上并自动隐藏
+        _docked = !fs && !_pip && !floating;
         double w = Bounds.Width > 0 ? Bounds.Width : Width;
         _osc.VerticalAlignment = VerticalAlignment.Bottom;
         _osc.HorizontalAlignment = floating ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-        _osc.Width = floating ? 540 : double.NaN; _osc.CornerRadius = new CornerRadius(floating ? 12 : 0);
+        _osc.Width = floating ? Math.Clamp(w - 80, 600, 780) : double.NaN; _osc.CornerRadius = new CornerRadius(floating ? 6 : 0);
+        // 贴底时进度条压在控制栏上沿
+        _slider.Margin = floating || _music ? new Thickness(14, 2, 14, 0) : new Thickness(0, -7, 0, 0);
         _osc.Margin = new Thickness(0, 0, 0, floating ? 32 : 0);
         if (!floating) { _oscMove.X = _oscMove.Y = 0; } else ClampOsc();
-        _vol.IsVisible = w >= 440; _tuneBtn.IsVisible = !_music && w >= 400; _fullBtn.IsVisible = !_music; _pipBtn.IsVisible = !_music || _pip; _listBtn.IsVisible = !_pip;
-        _musicBtn.IsVisible = !_pip && (w >= 440 || _music);
+        if (floating) w = _osc.Width;
+        _times.IsVisible = w >= 460 || _pip; _vol.IsVisible = w >= 760; _stopBtn.IsVisible = w >= 380;
+        _toolBtn.IsVisible = !_music && !_pip && w >= 560; _tuneBtn.IsVisible = !_music && !_pip && w >= 460; _fullBtn.IsVisible = !_music && !_pip; _pipBtn.IsVisible = !_music; _listBtn.IsVisible = !_pip;
+        _musicBtn.IsVisible = _music;
         _trackInfo.IsVisible = _music;
-        _side.Width = Math.Min(320, w);
+        w = Bounds.Width > 0 ? Bounds.Width : Width;
+        _side.Width = Math.Min(SideWidth, w);
         // 固定底栏时侧栏让出控制条高度，避免互相遮挡
-        _side.Margin = new Thickness(0, 34, 0, floating ? 0 : _osc.Bounds.Height);
-        _video.Margin = _noArt.Margin = new Thickness(0, 0, 0, _music ? _osc.Bounds.Height : 0);
-        _maxBtn.IsVisible = _pinBtn.IsVisible = w >= 400;
+        _side.Margin = new Thickness(0, TitleHeight, 0, floating ? 0 : _osc.Bounds.Height);
+        _sideDocked = _docked && _side.IsVisible && w >= 640;
+        _video.Margin = _noArt.Margin = _spinner.Margin = _docked ? new Thickness(0, TitleHeight, _sideDocked ? _side.Width : 0, _osc.Bounds.Height) : default;
+        _welcome.Margin = _docked ? new Thickness(0, TitleHeight, _sideDocked ? _side.Width : 0, _osc.Bounds.Height) : default;
+        _maxBtn.IsVisible = _pinBtn.IsVisible = w >= 420 && !_pip;
         _musicBtn.Classes.Set("on", _music); _pipBtn.Classes.Set("on", _pip); _pinBtn.Classes.Set("on", Topmost);
         _listBtn.Classes.Set("on", _side.IsVisible && _side.Child == _list); _tuneBtn.Classes.Set("on", _side.IsVisible && _side.Child == _quick);
     }
 
     void ClampOsc()
     {
-        double mx = Math.Max(0, (Bounds.Width - 540) / 2 - 8), my = Math.Max(0, Bounds.Height - _osc.Bounds.Height - 32 - 42);
+        double mx = Math.Max(0, (Bounds.Width - _osc.Width) / 2 - 8), my = Math.Max(0, Bounds.Height - _osc.Bounds.Height - 32 - 42);
         _oscMove.X = Math.Clamp(_oscMove.X, -mx, mx); _oscMove.Y = Math.Clamp(_oscMove.Y, -my, 24);
     }
 
@@ -301,9 +320,9 @@ public sealed partial class MainWindow : Window
     void SetChrome(bool on)
     {
         // 空闲、音乐模式、鼠标停在控制条或侧栏打开时保持显示
-        if (!on && (_p.Idle || _onOsc || _side.IsVisible || _slider.Dragging || _menuOpen)) { RestartHide(); return; }
-        _titleBar.IsVisible = on || (_music && IsPointerOver);
-        _osc.IsVisible = (on || _music) && !_p.Idle;
+        if (!on && (_p.Idle || _onOsc || _side.IsVisible && (!_docked || _side.IsPointerOver) || _titleBar.IsPointerOver || _slider.Dragging || _menuOpen)) { RestartHide(); return; }
+        _titleBar.IsVisible = on || _docked;
+        _osc.IsVisible = _docked || on && !_p.Idle;
         Cursor = on || _music ? Cursor.Default : new Cursor(StandardCursorType.None);
         if (!on) _peek.IsVisible = false;
     }
@@ -354,7 +373,7 @@ public sealed partial class MainWindow : Window
         if (k.IsRightButtonPressed) { OpenMenu(false); return; }
         if (k.IsMiddleButtonPressed) { Run("@fullscreen"); return; }
         if (!k.IsLeftButtonPressed) return;
-        if (_side.IsVisible) { HideSide(); return; }
+        if (_side.IsVisible && !_sideDocked) { HideSide(); return; }
         if (e.ClickCount == 2) { _click.Stop(); _press = null; if (!_p.Idle) Run(_pip ? "@pip" : "@fullscreen"); return; }
         _press = e; _pressAt = e.GetPosition(this);
     }
@@ -433,7 +452,7 @@ public sealed partial class MainWindow : Window
         bool fs = WindowState == WindowState.FullScreen;
         Ui.SetIcon(_fullBtn, fs ? Ui.UnFull : Ui.Full);
         if (WindowState == WindowState.Minimized && _s.PauseOnMinimize && !_p.Paused && _p.HasVideo) _p.TogglePause();
-        LayoutOsc(); RestartHide();
+        LayoutOsc(); SetChrome(true); RestartHide();
     }
 
     /// <summary>按视频尺寸调整窗口；factor 为 null 时按原始大小但不超过屏幕的 80%。</summary>
@@ -441,12 +460,12 @@ public sealed partial class MainWindow : Window
     {
         if (WindowState != WindowState.Normal || _p.Width <= 0 || _p.Height <= 0) return;
         var scr = Screens.ScreenFromWindow(this) ?? Screens.Primary; if (scr == null) return;
-        double sc = scr.Scaling, aw = scr.WorkingArea.Width / sc, ah = scr.WorkingArea.Height / sc;
+        double sc = scr.Scaling, ex = _sideDocked ? _side.Width : 0, ey = _docked ? TitleHeight + _osc.Bounds.Height : 0, aw = scr.WorkingArea.Width / sc - ex, ah = scr.WorkingArea.Height / sc - ey;
         double w = _p.Width / sc * (factor ?? 1), h = _p.Height / sc * (factor ?? 1), cap = fill ? 1 : 0.8;
         double k = Math.Min(1, Math.Min(aw * cap / w, ah * cap / h));
         if (fill) k = Math.Min(aw / w, ah / h);
         if (factor == null && !fill) k = Math.Max(k, Math.Min(1, 640 / w) == 1 ? 640 / w : k);
-        w = Math.Max(MinWidth, w * k); h = Math.Max(MinHeight, h * k);
+        w = Math.Max(MinWidth, w * k + ex); h = Math.Max(MinHeight, h * k + ey);
         var center = new PixelPoint(Position.X + (int)(Width * sc / 2), Position.Y + (int)(Height * sc / 2));
         Width = w; Height = h;
         var area = scr.WorkingArea;
@@ -477,7 +496,7 @@ public sealed partial class MainWindow : Window
             if (scr != null) Position = new PixelPoint(scr.WorkingArea.Right - (int)((w + 20) * sc), scr.WorkingArea.Bottom - (int)((h + 20) * sc));
         }
         else { _pip = false; RestoreBounds(); }
-        LayoutOsc(); RestartHide();
+        LayoutOsc(); SetChrome(true); RestartHide();
     }
 
     void ShowSide(Control c)
@@ -489,35 +508,49 @@ public sealed partial class MainWindow : Window
 
     // ---- 欢迎页 ----
 
+    static IBrush Glow(string color, double x, double y, double rx, double ry) => new RadialGradientBrush
+    {
+        Center = new(x, y, RelativeUnit.Relative), GradientOrigin = new(x, y, RelativeUnit.Relative), RadiusX = new(rx, RelativeUnit.Relative), RadiusY = new(ry, RelativeUnit.Relative),
+        GradientStops = { new(Color.Parse(color), 0), new(Color.FromArgb(0, Color.Parse(color).R, Color.Parse(color).G, Color.Parse(color).B), 1) },
+    };
+
     void BuildWelcome()
     {
         _welcome.Children.Clear();
-        _welcome.Background = new SolidColorBrush(Color.Parse("#1D1F23"));
-        var logo = new Image { Width = 84, Height = 84, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Vela/Assets/vela.ico"))) };
-        var actions = new StackPanel { Spacing = 8, Width = 210, VerticalAlignment = VerticalAlignment.Center };
-        Button B(string t, string cmd, bool accent = false)
+        _welcome.Background = new SolidColorBrush(Color.Parse("#050508")); _welcome.ClipToBounds = true;
+        // 底部的蓝紫色光晕
+        _welcome.Children.AddRange([new Border { Background = Glow("#A01B3BD8", 0.2, 1.05, 0.42, 0.75) }, new Border { Background = Glow("#90531BB8", 0.68, 1.12, 0.6, 0.72) }]);
+
+        var logo = new Image { Width = 92, Height = 92, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Vela/Assets/vela.ico"))) };
+        var icon = Ui.Icon(Ui.Folder); icon.Width = icon.Height = 16;
+        var openText = L.T("打开文件", "Open file");
+        var open = new Button { Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { icon, new TextBlock { Text = openText, FontSize = 14, VerticalAlignment = VerticalAlignment.Center } } }, Padding = new Thickness(24, 0, 16, 0), CornerRadius = new CornerRadius(20, 0, 0, 20) };
+        open.Classes.Add("pill"); open.Click += (_, _) => Run("@open"); ToolTip.SetTip(open, Shortcuts.KeyFor(_s.KeyBindings, "@open"));
+        Avalonia.Automation.AutomationProperties.SetName(open, openText);
+        var chev = Ui.Icon(Ui.Down); chev.Width = chev.Height = 14;
+        var more = new Button { Content = chev, Padding = new Thickness(12, 0, 16, 0), CornerRadius = new CornerRadius(0, 20, 20, 0) };
+        more.Classes.Add("pill"); Avalonia.Automation.AutomationProperties.SetName(more, L.T("打开", "Open"));
+        more.Click += (_, _) => OpenAt(more, PlacementMode.BottomEdgeAlignedRight, [Item(L.T("打开文件夹", "Open folder"), "@open-folder"), Item(L.T("打开网址", "Open URL"), "@open-url"), Item(L.T("播放历史", "History"), "@history")]);
+        var pill = new Border
         {
-            var key = Shortcuts.KeyFor(_s.KeyBindings, cmd);
-            var b = Ui.Button(t, () => Run(cmd), accent); b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Focusable = false; ToolTip.SetTip(b, key);
-            var d = new DockPanel(); Avalonia.Automation.AutomationProperties.SetName(b, t); var kt = Ui.Dim(key); kt.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(kt, Dock.Right); d.Children.Add(kt); d.Children.Add(new TextBlock { Text = t }); b.Content = d; b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            return b;
-        }
-        actions.Children.AddRange([logo, new TextBlock { Text = "Vela", FontSize = 24, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) },
-            B(L.T("打开文件", "Open file"), "@open", true), B(L.T("打开文件夹", "Open folder"), "@open-folder"), B(L.T("打开网址", "Open URL"), "@open-url"), B(L.T("播放历史", "History"), "@history")]);
-        var recent = _h.All().Where(e => Media.IsUrl(e.Path) || File.Exists(e.Path)).Take(7).ToList();
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 48, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { actions } };
+            Height = 40, CornerRadius = new CornerRadius(20), Background = new SolidColorBrush(Color.Parse("#66264A9E")), HorizontalAlignment = HorizontalAlignment.Center,
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { open, new Border { Width = 1, Margin = new Thickness(0, 12), Background = new SolidColorBrush(Colors.White, 0.25) }, more } },
+        };
+        var page = new StackPanel { Spacing = 26, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Children = { logo, pill } };
+
+        var recent = _h.All().Where(e => Media.IsUrl(e.Path) || File.Exists(e.Path)).Take(4).ToList();
         if (recent.Count > 0)
         {
-            var col = new StackPanel { Width = 380, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = L.T("继续播放", "Continue watching"), Opacity = 0.6, Margin = new Thickness(10, 0, 0, 6) } } };
+            var col = new StackPanel { Width = 420, Spacing = 1, Children = { new TextBlock { Text = L.T("继续播放", "Continue watching"), Opacity = 0.55, FontSize = 12, Margin = new Thickness(10, 0, 0, 4) } } };
             foreach (var e in recent)
             {
                 var b = Ui.Button("", () => _p.Open([e.Path])); b.Background = Brushes.Transparent; b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Focusable = false;
                 var when = Ui.Dim(e.Duration > 0 ? $"{Media.Time(e.Position)} / {Media.Time(e.Duration)}" : ""); when.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(when, Dock.Right);
-                b.Content = new DockPanel { Children = { when, new TextBlock { Text = e.Title != "" ? e.Title : Media.NameOf(e.Path), TextTrimming = TextTrimming.CharacterEllipsis } } };
+                b.Content = new DockPanel { Children = { when, new TextBlock { Text = e.Title != "" ? e.Title : Media.NameOf(e.Path), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis } } };
                 ToolTip.SetTip(b, e.Path); col.Children.Add(b);
             }
-            row.Children.Add(col);
+            page.Children.Add(col);
         }
-        _welcome.Children.Add(new Viewbox { Child = row, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24, 44, 24, 24) });
+        _welcome.Children.Add(new Viewbox { Child = page, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24, 20) });
     }
 }

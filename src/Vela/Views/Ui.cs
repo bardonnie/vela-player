@@ -9,8 +9,8 @@ namespace Vela.Views;
 /// <summary>图标与常用控件的小工具。图标取自 Material Icons (Apache-2.0)。</summary>
 public static class Ui
 {
-    public static readonly IBrush Accent = new SolidColorBrush(Color.Parse("#2FA89B"));
-    public static readonly IBrush Panel = new SolidColorBrush(Color.Parse("#F21D1F23"));
+    public static readonly IBrush Accent = new SolidColorBrush(Color.Parse("#2F8CFF"));
+    public static readonly IBrush Panel = new SolidColorBrush(Color.Parse("#F2141518")), Bar = new SolidColorBrush(Color.Parse("#111214"));
 
     public const string Play = "M8 5v14l11-7z", Pause = "M6 19h4V5H6v14zm8-14v14h4V5h-4z", Prev = "M6 6h2v12H6zm3.5 6l8.5 6V6z", Next = "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z",
         Vol = "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
@@ -22,6 +22,9 @@ public static class Ui
         Add = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z", Trash = "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z", Repeat = "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z",
         RepeatOne = "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z", Shuffle = "M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
         Folder = "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z", Pin = "M16 9V4h1V2H7v2h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z";
+
+    public const string Stop = "M6 6h12v12H6z", Down = "M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z",
+        Tools = "M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z";
 
     public static PathIcon Icon(string data) => new() { Data = Geometry.Parse(data) };
 

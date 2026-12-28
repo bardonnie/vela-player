@@ -38,7 +38,8 @@ public sealed class Settings
     public string ScreenshotFormat { get; set; } = "png";
     public bool ScreenshotSubs { get; set; } = true;
     // 界面
-    public string OscStyle { get; set; } = "floating";
+    /// <summary>docked：标题栏和控制栏固定在画面上下；floating：悬浮在画面上。1.4 及以前用 OscStyle，默认值不同，故不沿用。</summary>
+    public string ControlBar { get; set; } = "docked";
     public double OscHideDelay { get; set; } = 2.5;
     public bool ShowRemaining { get; set; }
     public bool ShowThumbnails { get; set; } = true;

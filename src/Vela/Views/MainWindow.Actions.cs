@@ -106,18 +106,37 @@ public sealed partial class MainWindow
         if (r.FirstOrDefault()?.TryGetLocalPath() is { } d) _p.Open([d]);
     }
 
+    MenuItem Item(string t, string cmd, bool check = false)
+    {
+        var key = Shortcuts.KeyFor(_s.KeyBindings, cmd);
+        var m = new MenuItem { Header = t, Icon = check ? new TextBlock { Text = "✓" } : null };
+        // 右侧仅展示快捷键文本，实际按键由 OnKey 统一处理
+        if (key != "")
+        {
+            var k = Ui.Dim(key); k.Margin = new(24, 0, 0, 0); k.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; DockPanel.SetDock(k, Dock.Right);
+            m.Header = new DockPanel { Children = { k, new TextBlock { Text = t } } };
+        }
+        m.Click += (_, _) => Run(cmd); return m;
+    }
+
+    void OpenAt(Control at, PlacementMode mode, List<object> items)
+    {
+        var menu = new ContextMenu { ItemsSource = items, Placement = mode };
+        _menuOpen = true; menu.Closed += (_, _) => { _menuOpen = false; RestartHide(); };
+        menu.Open(at);
+    }
+
+    /// <summary>控制栏上的工具箱。</summary>
+    void OpenTools() => OpenAt(_toolBtn, PlacementMode.TopEdgeAlignedRight,
+    [
+        Item(L.T("截图", "Screenshot"), "@screenshot"), Item(L.T("旋转 90°", "Rotate 90°"), "@rotate"), Item(L.T("设置 A-B 循环", "A-B loop"), "ab-loop"), new Separator(),
+        Item(L.T("音乐模式", "Music mode"), "@music", _music), Item(L.T("在线查找字幕", "Search subtitles online"), "@find-subtitle"), new Separator(),
+        Item(L.T("滤镜", "Filters"), "@filters"), Item(L.T("媒体信息", "Media inspector"), "@inspector"), Item(L.T("播放历史", "History"), "@history"),
+    ]);
+
     void OpenMenu(bool atButton)
     {
-        MenuItem I(string t, string cmd, bool check = false)
-        {
-            var key = Shortcuts.KeyFor(_s.KeyBindings, cmd);
-            var m = new MenuItem { Header = t, Icon = check ? new TextBlock { Text = "✓" } : null };
-            // 右侧仅展示快捷键文本，实际按键由 OnKey 统一处理
-            if (key != "") m.Header = new DockPanel { Children = { Right(key), new TextBlock { Text = t } } };
-            m.Click += (_, _) => Run(cmd); return m;
-        }
         MenuItem A(string t, Action a, bool check = false) { var m = new MenuItem { Header = t, Icon = check ? new TextBlock { Text = "✓" } : null }; m.Click += (_, _) => a(); return m; }
-        static Control Right(string k) { var x = Ui.Dim(k); x.Margin = new(24, 0, 0, 0); x.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; DockPanel.SetDock(x, Dock.Right); return x; }
         static MenuItem Sub(string t, params object[] items) => new() { Header = t, ItemsSource = items };
         object[] Tracks(string type, string prop)
         {
@@ -129,25 +148,23 @@ public sealed partial class MainWindow
         object S() => new Separator();
         var items = new List<object>
         {
-            I(_p.Paused ? L.T("播放", "Play") : L.T("暂停", "Pause"), "cycle pause"), S(),
-            Sub(L.T("打开", "Open"), I(L.T("文件…", "File…"), "@open"), I(L.T("文件夹…", "Folder…"), "@open-folder"), I(L.T("网址…", "URL…"), "@open-url"), Sub(L.T("最近播放", "Recent"), recent.Length > 0 ? recent : [new MenuItem { Header = L.T("暂无", "None"), IsEnabled = false }])),
-            Sub(L.T("播放", "Playback"), I(L.T("停止", "Stop"), "stop"), I(L.T("上一个", "Previous"), "@previous"), I(L.T("下一个", "Next"), "@next"), S(),
-                I(L.T("快进 5 秒", "Forward 5 s"), "seek 5"), I(L.T("快退 5 秒", "Back 5 s"), "seek -5"), I(L.T("下一帧", "Next frame"), "frame-step"), I(L.T("上一帧", "Previous frame"), "frame-back-step"), I(L.T("跳转到时间…", "Jump to time…"), "@goto"), S(),
-                I(L.T("设置 A-B 循环", "A-B loop"), "ab-loop"), I(L.T("单个循环", "Loop file"), "cycle-values loop-file inf no", _p.LoopFile != "no"), A(L.T("列表循环", "Loop playlist"), () => _p.Mpv.Set("loop-playlist", _p.LoopPlaylist == "no" ? "inf" : "no"), _p.LoopPlaylist != "no"), A(L.T("随机播放", "Shuffle"), _p.ToggleShuffle, _p.Shuffled), S(),
+            Item(_p.Paused || _p.Idle ? L.T("播放", "Play") : L.T("暂停", "Pause"), "cycle pause"), S(),
+            Sub(L.T("打开", "Open"), Item(L.T("文件…", "File…"), "@open"), Item(L.T("文件夹…", "Folder…"), "@open-folder"), Item(L.T("网址…", "URL…"), "@open-url"), Sub(L.T("最近播放", "Recent"), recent.Length > 0 ? recent : [new MenuItem { Header = L.T("暂无", "None"), IsEnabled = false }])),
+            Sub(L.T("播放", "Playback"), Item(L.T("停止", "Stop"), "stop"), Item(L.T("上一个", "Previous"), "@previous"), Item(L.T("下一个", "Next"), "@next"), S(),
+                Item(L.T("快进 5 秒", "Forward 5 s"), "seek 5"), Item(L.T("快退 5 秒", "Back 5 s"), "seek -5"), Item(L.T("下一帧", "Next frame"), "frame-step"), Item(L.T("上一帧", "Previous frame"), "frame-back-step"), Item(L.T("跳转到时间…", "Jump to time…"), "@goto"), S(),
+                Item(L.T("设置 A-B 循环", "A-B loop"), "ab-loop"), Item(L.T("单个循环", "Loop file"), "cycle-values loop-file inf no", _p.LoopFile != "no"), A(L.T("列表循环", "Loop playlist"), () => _p.Mpv.Set("loop-playlist", _p.LoopPlaylist == "no" ? "inf" : "no"), _p.LoopPlaylist != "no"), A(L.T("随机播放", "Shuffle"), _p.ToggleShuffle, _p.Shuffled), S(),
                 Sub(L.T("速度", "Speed"), new[] { 0.5, 0.75, 1, 1.25, 1.5, 2, 3 }.Select(v => (object)A(v.ToString("0.##") + "x", () => _p.Mpv.Set("speed", v), Math.Abs(_p.Speed - v) < 0.001)).ToArray())),
-            Sub(L.T("视频", "Video"), Sub(L.T("视频轨", "Track"), Tracks("video", "vid")), I(L.T("截图", "Screenshot"), "@screenshot"), I(L.T("旋转 90°", "Rotate 90°"), "@rotate"), I(L.T("画面设置", "Video settings"), "@quick video"), S(),
-                I(L.T("半尺寸", "Half size"), "@scale 0.5"), I(L.T("原始尺寸", "Actual size"), "@scale 1"), I(L.T("双倍尺寸", "Double size"), "@scale 2"), I(L.T("适应屏幕", "Fit to screen"), "@scale fit")),
-            Sub(L.T("音频", "Audio"), Sub(L.T("音轨", "Track"), Tracks("audio", "aid")), I(L.T("静音", "Mute"), "cycle mute", _p.Muted), I(L.T("加载外部音轨…", "Load audio file…"), "@load-audio"), I(L.T("音频设置", "Audio settings"), "@quick audio")),
-            Sub(L.T("字幕", "Subtitles"), Sub(L.T("字幕轨", "Track"), Tracks("sub", "sid")), I(L.T("加载字幕…", "Load file…"), "@load-subtitle"), I(L.T("在线查找字幕…", "Search online…"), "@find-subtitle"), I(L.T("显示/隐藏", "Show/hide"), "cycle sub-visibility"), I(L.T("字幕设置", "Subtitle settings"), "@quick subtitle")),
+            Sub(L.T("视频", "Video"), Sub(L.T("视频轨", "Track"), Tracks("video", "vid")), Item(L.T("截图", "Screenshot"), "@screenshot"), Item(L.T("旋转 90°", "Rotate 90°"), "@rotate"), Item(L.T("画面设置", "Video settings"), "@quick video"), S(),
+                Item(L.T("半尺寸", "Half size"), "@scale 0.5"), Item(L.T("原始尺寸", "Actual size"), "@scale 1"), Item(L.T("双倍尺寸", "Double size"), "@scale 2"), Item(L.T("适应屏幕", "Fit to screen"), "@scale fit")),
+            Sub(L.T("音频", "Audio"), Sub(L.T("音轨", "Track"), Tracks("audio", "aid")), Item(L.T("静音", "Mute"), "cycle mute", _p.Muted), Item(L.T("加载外部音轨…", "Load audio file…"), "@load-audio"), Item(L.T("音频设置", "Audio settings"), "@quick audio")),
+            Sub(L.T("字幕", "Subtitles"), Sub(L.T("字幕轨", "Track"), Tracks("sub", "sid")), Item(L.T("加载字幕…", "Load file…"), "@load-subtitle"), Item(L.T("在线查找字幕…", "Search online…"), "@find-subtitle"), Item(L.T("显示/隐藏", "Show/hide"), "cycle sub-visibility"), Item(L.T("字幕设置", "Subtitle settings"), "@quick subtitle")),
             S(),
-            I(L.T("全屏", "Full screen"), "@fullscreen"), I(L.T("画中画", "Picture in picture"), "@pip", _pip), I(L.T("音乐模式", "Music mode"), "@music", _music), I(L.T("窗口置顶", "Always on top"), "@ontop", Topmost),
-            I(L.T("播放列表", "Playlist"), "@playlist"), I(L.T("章节", "Chapters"), "@chapters"), S(),
-            I(L.T("播放历史", "History"), "@history"),
-            Sub(L.T("工具", "Tools"), I(L.T("媒体信息", "Media inspector"), "@inspector"), I(L.T("滤镜", "Filters"), "@filters"), I(L.T("日志", "Log"), "@log")),
-            I(L.T("设置", "Settings"), "@settings"), I(L.T("检查更新…", "Check for updates…"), "@check-update"), I(L.T("关于", "About"), "@about"), I(L.T("退出", "Quit"), "@quit"),
+            Item(L.T("全屏", "Full screen"), "@fullscreen"), Item(L.T("画中画", "Picture in picture"), "@pip", _pip), Item(L.T("音乐模式", "Music mode"), "@music", _music), Item(L.T("窗口置顶", "Always on top"), "@ontop", Topmost),
+            Item(L.T("播放列表", "Playlist"), "@playlist"), Item(L.T("章节", "Chapters"), "@chapters"), S(),
+            Item(L.T("播放历史", "History"), "@history"),
+            Sub(L.T("工具", "Tools"), Item(L.T("媒体信息", "Media inspector"), "@inspector"), Item(L.T("滤镜", "Filters"), "@filters"), Item(L.T("日志", "Log"), "@log")),
+            Item(L.T("设置", "Settings"), "@settings"), Item(L.T("检查更新…", "Check for updates…"), "@check-update"), Item(L.T("关于", "About"), "@about"), Item(L.T("退出", "Quit"), "@quit"),
         };
-        var menu = new ContextMenu { ItemsSource = items, Placement = atButton ? PlacementMode.BottomEdgeAlignedLeft : PlacementMode.Pointer };
-        _menuOpen = true; menu.Closed += (_, _) => { _menuOpen = false; RestartHide(); };
-        menu.Open(atButton ? _titleBar : _root);
+        OpenAt(atButton ? _titleBar : _root, atButton ? PlacementMode.BottomEdgeAlignedLeft : PlacementMode.Pointer, items);
     }
 }

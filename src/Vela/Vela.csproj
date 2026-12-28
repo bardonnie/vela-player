@@ -10,7 +10,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>Vela</AssemblyName>
     <RootNamespace>Vela</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Product>Vela Player</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/vela.ico</ApplicationIcon>

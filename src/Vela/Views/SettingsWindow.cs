@@ -23,7 +23,7 @@ public sealed class SettingsWindow : Dialog
             (L.T("通用", "General"), General), (L.T("界面", "Interface"), Interface), (L.T("视频和音频", "Video and audio"), Av), (L.T("字幕", "Subtitles"), Subs),
             (L.T("网络", "Network"), Network), (L.T("控制", "Controls"), Controls), (L.T("快捷键", "Key bindings"), Keys), (L.T("高级", "Advanced"), Advanced),
         };
-        var nav = new ListBox { Width = 160, ItemsSource = pages.Select(x => x.Item1).ToList(), Margin = new Thickness(8) }; nav.Classes.Add("flat");
+        var nav = new ListBox { MinWidth = 160, ItemsSource = pages.Select(x => x.Item1).ToList(), }; nav.Classes.Add("nav");
         nav.SelectionChanged += (_, _) => { if (nav.SelectedIndex >= 0) { _page.Content = new Border { Padding = new Thickness(20, 8, 24, 24), Child = pages[nav.SelectedIndex].Item2() }; _page.Offset = default; } };
         DockPanel.SetDock(nav, Dock.Left); Content = new DockPanel { Children = { nav, _page } }; nav.SelectedIndex = 0;
         // 文本框靠失焦提交，关窗时确保最后一次编辑也生效
@@ -65,7 +65,7 @@ public sealed class SettingsWindow : Dialog
     static Button Win(string t, Action a) { var b = Ui.Button(t, a); b.IsEnabled = OperatingSystem.IsWindows(); return b; }
 
     Control Interface() => Ui.V(
-        C(L.T("控制条样式", "Controller style"), [(L.T("悬浮", "Floating"), "floating"), (L.T("底部", "Bottom"), "bottom")], _s.OscStyle, v => _s.OscStyle = v),
+        C(L.T("控制条样式", "Controller style"), [(L.T("底部", "Bottom"), "docked"), (L.T("悬浮", "Floating"), "floating")], _s.ControlBar, v => _s.ControlBar = v),
         N(L.T("自动隐藏延迟（秒）", "Hide after (seconds)"), _s.OscHideDelay, 0.5, 20, 0.5, v => _s.OscHideDelay = v),
         T(L.T("显示剩余时间", "Show remaining time"), _s.ShowRemaining, v => _s.ShowRemaining = v),
         T(L.T("进度条缩略图预览", "Thumbnail preview on the seek bar"), _s.ShowThumbnails, v => _s.ShowThumbnails = v),

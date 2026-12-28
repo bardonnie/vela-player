@@ -165,23 +165,37 @@ public sealed class UniformTabs : Border
 {
     readonly Avalonia.Controls.Primitives.UniformGrid _g = new() { Rows = 1 };
     readonly string _group = Guid.NewGuid().ToString();
-    public UniformTabs() { Child = _g; Margin = new Thickness(12, 12, 12, 4); }
+    public UniformTabs() { Child = _g; BorderBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Colors.Gray, 0.25); BorderThickness = new Thickness(0, 0, 0, 1); }
     public UniformTabs With(Dock d) { DockPanel.SetDock(this, d); return this; }
 
     public RadioButton Add(string text, Action click)
     {
         var b = new RadioButton { Content = text, GroupName = _group, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-        StyleChip(b); b.Margin = new Thickness(2, 0); b.Click += (_, _) => click(); _g.Children.Add(b);
+        StyleTab(b); b.Click += (_, _) => click(); _g.Children.Add(b);
         return b;
     }
 
-    /// <summary>把单选按钮改成胶囊外观。</summary>
+    /// <summary>文字标签，选中时下方有蓝线。</summary>
+    static void StyleTab(RadioButton b)
+    {
+        b.Focusable = false; b.MinWidth = 0; b.MinHeight = 0;
+        b.Template = new Avalonia.Controls.Templates.FuncControlTemplate<RadioButton>((r, _) =>
+        {
+            var t = new TextBlock { Text = r.Content?.ToString(), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+            var bd = new Border { Background = Avalonia.Media.Brushes.Transparent, BorderThickness = new Thickness(0, 0, 0, 2), Padding = new Thickness(6, 11, 6, 9), Child = t };
+            void Paint() { bool on = r.IsChecked == true; bd.BorderBrush = on ? Ui.Accent : Avalonia.Media.Brushes.Transparent; t.Opacity = on ? 1 : r.IsPointerOver ? 0.85 : 0.6; t.FontWeight = on ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal; }
+            r.PropertyChanged += (_, e) => { if (e.Property == Avalonia.Controls.Primitives.ToggleButton.IsCheckedProperty || e.Property == InputElement_IsPointerOver) Paint(); };
+            Paint(); return bd;
+        });
+    }
+
+    /// <summary>把单选按钮改成小方块外观。</summary>
     public static void StyleChip(RadioButton b)
     {
         b.Focusable = false; b.MinWidth = 0; b.MinHeight = 0;
         b.Template = new Avalonia.Controls.Templates.FuncControlTemplate<RadioButton>((r, _) =>
         {
-            var bd = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 5), Child = new TextBlock { Text = r.Content?.ToString(), FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center } };
+            var bd = new Border { CornerRadius = new CornerRadius(2), Padding = new Thickness(10, 5), Child = new TextBlock { Text = r.Content?.ToString(), FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center } };
             void Paint() => bd.Background = r.IsChecked == true ? Ui.Accent : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Colors.Gray, r.IsPointerOver ? 0.35 : 0.2);
             r.PropertyChanged += (_, e) => { if (e.Property == Avalonia.Controls.Primitives.ToggleButton.IsCheckedProperty || e.Property == InputElement_IsPointerOver) Paint(); };
             Paint(); return bd;

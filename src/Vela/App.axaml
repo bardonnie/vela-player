@@ -1,30 +1,90 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Vela.App" RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#1E2024" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#33363C" />
+          <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#2680EB" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="White" />
+          <SolidColorBrush x:Key="NavBackground" Color="#111214" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="NavBackground" Color="#EFF0F2" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <x:Double x:Key="SliderHorizontalThumbWidth">12</x:Double>
+      <x:Double x:Key="SliderHorizontalThumbHeight">12</x:Double>
+      <x:Double x:Key="SliderTrackThemeHeight">3</x:Double>
+      <CornerRadius x:Key="ControlCornerRadius">2</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">3</CornerRadius>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="#2FA89B" RegionColor="#1D1F23" />
-        <ColorPaletteResources x:Key="Light" Accent="#1B8A7E" RegionColor="#F7F8F9" />
+        <ColorPaletteResources x:Key="Dark" Accent="#2680EB" RegionColor="#17181B" />
+        <ColorPaletteResources x:Key="Light" Accent="#1A73D9" RegionColor="#FFFFFF" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <Style Selector="Button.icon">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="7" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="CornerRadius" Value="3" />
       <Setter Property="Focusable" Value="False" />
-      <Setter Property="Foreground" Value="#E6FFFFFF" />
+      <Setter Property="Foreground" Value="#C8CCD2" />
     </Style>
     <Style Selector="Button.icon PathIcon">
       <Setter Property="Width" Value="18" />
       <Setter Property="Height" Value="18" />
     </Style>
-    <Style Selector="Button.big PathIcon">
-      <Setter Property="Width" Value="26" />
-      <Setter Property="Height" Value="26" />
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1FFFFFFF" />
+    </Style>
+    <Style Selector="Button.play">
+      <Setter Property="Foreground" Value="#3D9BFF" />
+    </Style>
+    <Style Selector="Button.play:pointerover /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="#7BBBFF" />
+    </Style>
+    <Style Selector="Button.play:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#553D9BFF" />
+    </Style>
+    <Style Selector="Button.ring">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="38" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="19" />
+      <Setter Property="BorderThickness" Value="1.6" />
+      <Setter Property="BorderBrush" Value="#3D9BFF" />
+    </Style>
+    <Style Selector="Button.ring:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#333D9BFF" />
+      <Setter Property="BorderBrush" Value="#7BBBFF" />
+    </Style>
+    <Style Selector="Button.ring PathIcon">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+    </Style>
+    <Style Selector="Button.pill">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pill:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#332F8CFF" />
+      <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Button.caption">
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Padding" Value="15,8" />
+      <Setter Property="Padding" Value="14,11" />
     </Style>
     <Style Selector="Button.caption PathIcon">
       <Setter Property="Width" Value="14" />
@@ -34,7 +94,7 @@
       <Setter Property="Background" Value="#C42B1C" />
     </Style>
     <Style Selector="Button.on PathIcon">
-      <Setter Property="Foreground" Value="#4FD1C2" />
+      <Setter Property="Foreground" Value="#3D9BFF" />
     </Style>
     <Style Selector="TextBlock.h">
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -50,8 +110,20 @@
       <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="ListBox.flat ListBoxItem">
-      <Setter Property="Padding" Value="8,6" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="{DynamicResource NavBackground}" />
+      <Setter Property="Padding" Value="0,14" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="Padding" Value="22,10" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#2680EB" />
+      <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="ToolTip">
       <Setter Property="FontSize" Value="12" />

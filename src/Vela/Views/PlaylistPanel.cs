@@ -28,7 +28,7 @@ public sealed class PlaylistPanel : UserControl
         _list.ItemTemplate = new FuncDataTemplate<PlaylistItem>((i, _) => i == null ? null : new TextBlock
         {
             Text = (i.Current ? "▶ " : "") + i.Display, TextTrimming = TextTrimming.CharacterEllipsis,
-            Foreground = i.Current ? new SolidColorBrush(Color.Parse("#4FD1C2")) : null, FontWeight = i.Current ? FontWeight.SemiBold : FontWeight.Normal,
+            Foreground = i.Current ? new SolidColorBrush(Color.Parse("#3D9BFF")) : null, FontWeight = i.Current ? FontWeight.SemiBold : FontWeight.Normal,
             [ToolTip.TipProperty] = i.Path,
         }.Fix());
         _list.DoubleTapped += (_, _) => PlaySelected();

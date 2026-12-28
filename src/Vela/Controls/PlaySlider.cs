@@ -15,12 +15,12 @@ public sealed class PlaySlider : Control
     /// <summary>参数：悬停时间（离开为 null）、控件内 X 坐标。</summary>
     public event Action<double?, double>? Hover;
     public bool Dragging => _drag;
-    const double Pad = 6;
+    const double Pad = 0;
 
     static readonly IBrush Track = new SolidColorBrush(Colors.White, 0.22), Cache = new SolidColorBrush(Colors.White, 0.22),
         Mark = new SolidColorBrush(Colors.Black, 0.65), Loop = new SolidColorBrush(Color.Parse("#FFB454"));
 
-    public PlaySlider() { Height = 20; Cursor = new Cursor(StandardCursorType.Hand); }
+    public PlaySlider() { Height = 14; Cursor = new Cursor(StandardCursorType.Hand); }
 
     public void Update(double pos, double dur, double cache, double? a, double? b)
     {
@@ -35,7 +35,7 @@ public sealed class PlaySlider : Control
     public override void Render(DrawingContext c)
     {
         c.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-        double mid = Bounds.Height / 2, h = _drag || _hover != null ? 6 : 4, end = Bounds.Width - Pad;
+        double mid = Bounds.Height / 2, h = _drag || _hover != null ? 5 : 3, end = Bounds.Width - Pad;
         void Bar(IBrush b, double x0, double x1) { if (x1 > x0) c.DrawRectangle(b, null, new Rect(x0, mid - h / 2, x1 - x0, h), h / 2, h / 2); }
         Bar(Track, Pad, end);
         if (_dur <= 0) return;
@@ -50,8 +50,7 @@ public sealed class PlaySlider : Control
             c.FillRectangle(Loop, new Rect(X(a) - 1, mid - 7, 2, 14));
             if (_b != null) c.FillRectangle(Loop, new Rect(bx - 1, mid - 7, 2, 14));
         }
-        double r = _drag || _hover != null ? 7 : 5;
-        c.DrawEllipse(Brushes.White, null, new Point(p, mid), r, r);
+        if (_drag || _hover != null) c.DrawEllipse(Brushes.White, null, new Point(Math.Clamp(p, 6, Math.Max(6, end - 6)), mid), 6, 6);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
