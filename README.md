@@ -1,0 +1,60 @@
+# Vela Player
+
+参考 [IINA](https://github.com/iina/iina) 设计的 Windows 播放器：以 libmpv 为播放内核，界面用 C# / Avalonia 编写。未使用 IINA 的源代码。
+
+## 运行
+
+解压 `Vela-win-x64.zip`，双击 `Vela.exe`。需要 Windows 10 (2004) 或更新的 64 位系统，无需安装 .NET。
+
+- 想做成便携版：在 `Vela.exe` 旁新建 `portable_config` 文件夹，设置和历史就会存在里面；否则存在 `%APPDATA%\Vela`。
+- 播放视频网站：把 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 的 `yt-dlp.exe` 放到程序目录或 PATH 中。
+- 需要正常安装的显卡驱动：libmpv 依赖驱动自带的 `vulkan-1.dll`，缺少时启动会给出提示。
+- 程序没有代码签名，首次运行时 SmartScreen 可能会拦截提示。
+
+## 功能
+
+| 类别 | 内容 |
+|---|---|
+| 打开 | 文件、文件夹、网址、拖放、命令行、单窗口复用、文件关联登记 |
+| 播放 | 断点续播、历史记录、章节、A-B 循环、单个/列表循环、随机、逐帧、0.25–4 倍速、跳转到时间 |
+| 界面 | 可拖动的悬浮控制条或底部控制条、自动隐藏、进度条缩略图、画中画、音乐模式、置顶、全屏、中英文 |
+| 视频 | 硬件解码、比例、裁剪、旋转、镜像、反交错、亮度/对比度/饱和度/伽马/色相、截图 |
+| 音频 | 多音轨、外部音轨、输出设备、延迟、10 段均衡器与预设 |
+| 字幕 | 内嵌/外挂、双字幕、延迟、位置、样式、编码、在线查找 (OpenSubtitles、assrt，需自备 API Key) |
+| 高级 | 自定义快捷键、音视频滤镜、媒体信息、日志、mpv.conf 与 Lua/JS 脚本、系统媒体控制 (SMTC) |
+
+与 IINA 相比没有做的：IINA 的 JavaScript 插件系统、浏览器扩展、Touch Bar / Force Touch、鼠标框选裁剪、HDR 直通输出。
+
+## 常用快捷键
+
+`空格` 播放/暂停 · `←/→` 5 秒 · `↑/↓` 音量 · `F`/双击 全屏 · `[`/`]` 速度 · `,`/`.` 逐帧 · `Ctrl+L` A-B 循环 · `Ctrl+S` 截图 · `Ctrl+P` 播放列表 · `Ctrl+E` 视频设置 · `Ctrl+Shift+P` 画中画 · `Ctrl+M` 音乐模式 · `Ctrl+,` 设置
+
+全部可在“设置 → 快捷键”中修改。命令可以是 `@` 开头的播放器动作，也可以是任意 mpv 命令。
+
+## 命令行
+
+```
+Vela.exe [文件或网址…] [--append] [--new-window] [--cmd=命令]
+```
+
+`--cmd` 会发给已打开的窗口，例如 `Vela.exe "--cmd=cycle pause"`。
+
+## 构建
+
+1. 安装 .NET SDK 10。
+2. 从 [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases) 下载 `mpv-dev-x86_64-*.7z`，把其中的 `libmpv-2.dll` 放到 `native/win-x64/`。
+3. Windows 上运行 `scripts/build-windows.ps1`，macOS/Linux 上运行 `scripts/build-windows.sh`。
+
+测试需要 libmpv 和 ffmpeg：`dotnet test tests/Vela.Tests`。在 macOS 上开发调试：`brew install mpv ffmpeg`，再运行 `dotnet run --project src/Vela -f net10.0`。
+
+## 代码结构
+
+- `src/Vela/Mpv` libmpv 绑定
+- `src/Vela/Core` 播放核心、设置、历史、缩略图、在线字幕（与界面无关）
+- `src/Vela/Controls` 视频渲染与进度条控件
+- `src/Vela/Views` 窗口与面板
+- `src/Vela/Platform` 单实例、文件关联、防休眠、系统媒体控制
+
+## 许可证提示
+
+随包附带的 `libmpv-2.dll` 是 GPL 构建，公开分发整个程序时需遵守 GPL（包括提供源代码）。若需要更宽松的条件，可换用 LGPL 构建的 libmpv。图标取自 Material Icons (Apache-2.0)。
