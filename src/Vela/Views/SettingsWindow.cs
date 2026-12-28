@@ -52,6 +52,8 @@ public sealed class SettingsWindow : Dialog
         T(L.T("自动把同文件夹的媒体加入列表", "Add other media in the folder"), _s.AutoLoadSiblings, v => _s.AutoLoadSiblings = v),
         T(L.T("最小化时暂停", "Pause when minimized"), _s.PauseOnMinimize, v => _s.PauseOnMinimize = v),
         T(L.T("只运行一个窗口", "Use a single window"), _s.SingleInstance, v => _s.SingleInstance = v, L.T("重启后生效", "Takes effect after restart")),
+        Ui.Header(L.T("更新", "Updates")),
+        T(L.T("自动检查更新", "Check for updates automatically"), _s.CheckUpdates, v => _s.CheckUpdates = v, L.T("每天访问一次 GitHub，发现新版本时提示，不会自行安装", "Contacts GitHub once a day and tells you about new versions. Never installs by itself.")),
         Ui.Header(L.T("截图", "Screenshots")),
         X(L.T("保存位置", "Folder"), _s.ScreenshotDir, v => _s.ScreenshotDir = v, PlayerCore.ScreenshotDir(new Settings())),
         C(L.T("格式", "Format"), [("PNG", "png"), ("JPEG", "jpg"), ("WebP", "webp")], _s.ScreenshotFormat, v => _s.ScreenshotFormat = v),

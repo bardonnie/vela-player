@@ -10,7 +10,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>Vela</AssemblyName>
     <RootNamespace>Vela</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Vela Player</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/vela.ico</ApplicationIcon>
@@ -22,6 +22,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <AvaloniaResource Include="Assets/**" />
     <InternalsVisibleTo Include="Vela.Tests" />
   </ItemGroup>

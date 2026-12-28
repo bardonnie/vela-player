@@ -46,6 +46,7 @@ public sealed partial class MainWindow
             case "filters": Single("filters", () => new FilterWindow(_p)); break;
             case "find-subtitle": Single("subs", () => new SubtitleSearchWindow(_p)); break;
             case "settings": Single("settings", () => new SettingsWindow(_p, ApplyUiSettings)); break;
+            case "check-update": Ui.Fire(CheckUpdate(true)); break;
             case "about": Single("about", () => new AboutDialog()); break;
             case "quit" or "close": Close(); break;
             default: ShowOsd(L.T("未知动作：", "Unknown action: ") + cmd, null); break;
@@ -60,6 +61,33 @@ public sealed partial class MainWindow
         w = make(); _windows[key] = w; w.Icon = Icon; w.Closed += (_, _) => _windows.Remove(key);
         w.Topmost = Topmost;
         w.Show(this);
+    }
+
+    /// <summary>手动检查总会给出结果；自动检查每天一次，只在有新版本时提示，失败时不打扰。</summary>
+    public async Task CheckUpdate(bool manual)
+    {
+        if (!manual && (!_s.CheckUpdates || (DateTime.UtcNow - _s.LastUpdateCheck).Duration() < TimeSpan.FromHours(24))) return;
+        if (manual) ShowOsd(L.T("正在检查更新…", "Checking for updates…"), null);
+        UpdateInfo? u;
+        try
+        {
+            using var http = OnlineSubtitles.CreateClient(_s);
+            u = await new Updater(http).Latest();
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            if (manual) ShowOsd(L.T("检查更新失败，请检查网络或代理设置", "Could not check for updates. Check your connection or proxy."), null);
+            return;
+        }
+        _s.LastUpdateCheck = DateTime.UtcNow; _s.Save();
+        if (u == null || u.Version <= Updater.Current) { if (manual) ShowOsd(L.T("已是最新版本 ", "Up to date: ") + Updater.Current, null); return; }
+        if (!manual)
+        {
+            if (u.Version.ToString() == _s.SkippedVersion) return;
+            // 不打断全屏或画中画观看，等退出后再提示
+            while (WindowState is WindowState.FullScreen or WindowState.Minimized || _pip) { await Task.Delay(2000); if (!IsVisible) return; }
+        }
+        if (IsVisible) Single("update", () => new UpdateDialog(u, _s, Close) { ShowActivated = manual });
     }
 
     static string[] Globs(params HashSet<string>[] s) => s.SelectMany(x => x).Select(e => "*." + e).ToArray();
@@ -116,7 +144,7 @@ public sealed partial class MainWindow
             I(L.T("播放列表", "Playlist"), "@playlist"), I(L.T("章节", "Chapters"), "@chapters"), S(),
             I(L.T("播放历史", "History"), "@history"),
             Sub(L.T("工具", "Tools"), I(L.T("媒体信息", "Media inspector"), "@inspector"), I(L.T("滤镜", "Filters"), "@filters"), I(L.T("日志", "Log"), "@log")),
-            I(L.T("设置", "Settings"), "@settings"), I(L.T("关于", "About"), "@about"), I(L.T("退出", "Quit"), "@quit"),
+            I(L.T("设置", "Settings"), "@settings"), I(L.T("检查更新…", "Check for updates…"), "@check-update"), I(L.T("关于", "About"), "@about"), I(L.T("退出", "Quit"), "@quit"),
         };
         var menu = new ContextMenu { ItemsSource = items, Placement = atButton ? PlacementMode.BottomEdgeAlignedLeft : PlacementMode.Pointer };
         _menuOpen = true; menu.Closed += (_, _) => { _menuOpen = false; RestartHide(); };

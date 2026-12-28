@@ -35,6 +35,11 @@ public static partial class Shell
         }
     }
 
+    /// <summary>由安装程序装的才能自动更新；开发版和旧绿色版只引导去下载页面。</summary>
+    public static bool IsInstalled => OperatingSystem.IsWindows() && File.Exists(Path.Combine(AppContext.BaseDirectory, "Uninstall.exe"));
+
+    public static void OpenWeb(string url) { using var _ = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+
     const string ProgId = "Vela.Media";
     // 缩略图扩展 VelaThumb.dll，CLSID 与 shellext/VelaThumb.cpp 一致
     const string ThumbClsid = "{ADE2D3D5-C8FA-41C1-B152-35105F2A48D3}";

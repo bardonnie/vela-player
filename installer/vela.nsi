@@ -29,8 +29,13 @@ VIAddVersionKey "LegalCopyright" ""
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
+; /UPDATE：由 Vela 的自动更新启动，跳过各页面，只显示安装进度，完成后重新打开 Vela
+Var Update
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
 !insertmacro MUI_PAGE_COMPONENTS
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TEXT "$(FinishText)"
@@ -40,6 +45,7 @@ VIAddVersionKey "LegalCopyright" ""
 !define MUI_FINISHPAGE_SHOWREADME ""
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(DefaultText)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION SetDefault
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -112,15 +118,6 @@ FunctionEnd
 !insertmacro WaitClosed ""
 !insertmacro WaitClosed "un."
 
-Function .onInit
-  ${IfNot} ${RunningX64}
-  ${OrIfNot} ${AtLeastWin10}
-  ${OrIfNot} ${AtLeastBuild} 19041
-    MessageBox MB_OK|MB_ICONSTOP "$(NeedWin)" /SD IDOK
-    Abort
-  ${EndIf}
-FunctionEnd
-
 Function SetDefault
   Exec '"$INSTDIR\Vela.exe" --set-default'
 FunctionEnd
@@ -148,13 +145,50 @@ Section "$(SecMain)"
   WriteRegDWORD HKCU "${UNKEY}" "EstimatedSize" "$0"
 
   ; 登记音视频格式，使 Vela 出现在“默认应用”和“打开方式”里
-  ExecWait '"$INSTDIR\Vela.exe" --register' $0
-  DetailPrint "File types: $0"
+  ; 更新时，如果用户已在设置里取消了文件关联，就保持取消
+  ReadRegStr $1 HKCU "Software\RegisteredApplications" "Vela"
+  ${If} $Update != 1
+  ${OrIf} $1 != ""
+    ExecWait '"$INSTDIR\Vela.exe" --register' $0
+    DetailPrint "File types: $0"
+  ${EndIf}
 SectionEnd
 
-Section "$(SecDesktop)"
+Section "$(SecDesktop)" IdDesktop
   CreateShortcut "$DESKTOP\Vela.lnk" "$INSTDIR\Vela.exe"
 SectionEnd
+
+Function .onInit
+  ${IfNot} ${RunningX64}
+  ${OrIfNot} ${AtLeastWin10}
+  ${OrIfNot} ${AtLeastBuild} 19041
+    MessageBox MB_OK|MB_ICONSTOP "$(NeedWin)" /SD IDOK
+    Abort
+  ${EndIf}
+  StrCpy $Update 0
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  ${IfNot} ${Errors}
+    StrCpy $Update 1
+    ; 用户删掉的桌面快捷方式不要在更新时又加回来
+    ${IfNot} ${FileExists} "$DESKTOP\Vela.lnk"
+      SectionSetFlags ${IdDesktop} 0
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function SkipIfUpdate
+  ${If} $Update == 1
+    Abort
+  ${EndIf}
+FunctionEnd
+
+Function .onInstSuccess
+  ${If} $Update == 1
+    Exec '"$INSTDIR\Vela.exe"'
+  ${EndIf}
+FunctionEnd
 
 Section "Uninstall"
   Call un.WaitClosed

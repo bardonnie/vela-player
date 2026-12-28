@@ -58,7 +58,7 @@ public sealed class AboutDialog : Dialog
     {
         var p = Ui.V(new TextBlock { Text = "Vela Player " + typeof(App).Assembly.GetName().Version?.ToString(3), FontSize = 20, FontWeight = FontWeight.SemiBold },
             new TextBlock { TextWrapping = TextWrapping.Wrap, Text = L.T("以 mpv 为播放内核、参考 IINA 设计的 Windows 播放器。", "A Windows media player built on mpv, inspired by IINA.") },
-            Ui.Dim(L.T("使用了 libmpv (GPL)、FFmpeg、Avalonia (MIT)、Material Icons (Apache-2.0)。随附的 libmpv 为 GPL 构建，再分发时需遵守 GPL。", "Uses libmpv (GPL), FFmpeg, Avalonia (MIT) and Material Icons (Apache-2.0). The bundled libmpv is a GPL build; redistribution must follow the GPL.")),
+            Ui.Dim(L.T("以 GPL-3.0 发布。使用了 libmpv (GPL)、FFmpeg、Avalonia (MIT)、Material Icons (Apache-2.0)。随附的 libmpv 为 GPL 构建，再分发时需遵守 GPL。", "Released under GPL-3.0. Uses libmpv (GPL), FFmpeg, Avalonia (MIT) and Material Icons (Apache-2.0). The bundled libmpv is a GPL build; redistribution must follow the GPL.")),
             Ui.Dim(L.T("数据目录：", "Data folder: ") + AppPaths.Root), Ui.Button(L.T("打开数据目录", "Open data folder"), () => Platform.Shell.Reveal(AppPaths.Root)));
         p.Margin = new Thickness(24); p.Spacing = 10; Content = p;
     }

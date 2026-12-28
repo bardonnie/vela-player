@@ -9,6 +9,7 @@
 - 默认装到 `%LOCALAPPDATA%\Programs\Vela`；设置和播放历史在 `%APPDATA%\Vela`，升级时会保留，卸载时可选择是否删除。
 - **设为默认播放器**：安装程序会登记所有音视频格式。安装完成页保持勾选“将 Vela 设为默认播放器”，会打开系统的“默认应用”页面，在那里点“设为默认值”，或为各格式选择 Vela。Windows 不允许程序代替用户完成这一步。之后也可以从“设置 → 通用 → 默认播放器”进入。
 - **视频图标显示预览帧**：安装后，资源管理器用“中等图标”及以上视图时，视频文件会显示画面而不是图标。由 Vela 自己解码，rmvb、flv 等也支持。如果没有变化，检查“文件夹选项 → 查看”里的“始终显示图标，从不显示缩略图”是否已取消勾选。
+- **自动更新**：每天检查一次 GitHub 上的新版本，发现后提示，由你决定是否更新。安装程序下载后会核对 SHA-256，不一致就不安装。可在“设置 → 通用 → 更新”里关闭，也可从菜单“检查更新…”手动检查。
 - 静默安装：`VelaSetup-<版本>.exe /S`，静默卸载：`Uninstall.exe /S`。
 - 播放视频网站：把 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 的 `yt-dlp.exe` 放到程序目录或 PATH 中。
 - 需要正常安装的显卡驱动：libmpv 依赖驱动自带的 `vulkan-1.dll`，缺少时启动会给出提示。
@@ -60,6 +61,6 @@ Vela.exe [文件或网址…] [--append] [--new-window] [--cmd=命令]
 - `installer` 安装程序脚本 (NSIS)
 - `src/Vela/Platform` 单实例、文件关联、防休眠、系统媒体控制
 
-## 许可证提示
+## 许可证
 
-随包附带的 `libmpv-2.dll` 是 GPL 构建，公开分发整个程序时需遵守 GPL（包括提供源代码）。若需要更宽松的条件，可换用 LGPL 构建的 libmpv。图标取自 Material Icons (Apache-2.0)。
+Vela 以 [GPL-3.0](LICENSE) 发布。随包附带的 `libmpv-2.dll` 来自 [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake)，是 GPL 构建，再分发时同样需遵守 GPL（包括提供源代码）。图标取自 Material Icons (Apache-2.0)。

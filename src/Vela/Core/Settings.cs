@@ -29,6 +29,9 @@ public sealed class Settings
     public bool SingleInstance { get; set; } = true;
     public bool PauseOnMinimize { get; set; }
     public bool AutoMusicMode { get; set; } = true;
+    public bool CheckUpdates { get; set; } = true;
+    public DateTime LastUpdateCheck { get; set; }
+    public string SkippedVersion { get; set; } = "";
     public bool AlwaysOnTop { get; set; }
     public bool ResizeToVideo { get; set; } = true;
     public string ScreenshotDir { get; set; } = "";

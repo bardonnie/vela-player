@@ -30,6 +30,12 @@ public class App : Application
             d.MainWindow = w;
             d.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             w.HandleArgs(Args);
+            w.Opened += async (_, _) =>
+            {
+                await Task.Delay(5000); // 不影响启动和开始播放
+                if (Settings.LastUpdateCheck != default) await Task.Run(Updater.CleanUp);
+                Ui.Fire(w.CheckUpdate(false));
+            };
             if (Settings.SingleInstance) SingleInstance.Listen(a => Dispatcher.UIThread.Post(() => { w.HandleArgs(a); w.BringToFront(); }));
         }
         base.OnFrameworkInitializationCompleted();
