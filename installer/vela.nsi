@@ -66,6 +66,7 @@ LangString DropData ${LANG_ENGLISH} "Also delete your settings and playback hist
 ; 程序运行时 exe 不能以写方式打开
 !macro WaitClosed un
 Function ${un}WaitClosed
+  StrCpy $1 0
   retry:
   ${IfNot} ${FileExists} "$INSTDIR\Vela.exe"
     Return
@@ -73,6 +74,13 @@ Function ${un}WaitClosed
   ClearErrors
   FileOpen $0 "$INSTDIR\Vela.exe" a
   ${If} ${Errors}
+    ; 可能只是正在后台生成缩略图，稍等再试
+    ${If} $1 < 20
+      IntOp $1 $1 + 1
+      Sleep 500
+      Goto retry
+    ${EndIf}
+    StrCpy $1 0
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(Running)" /SD IDCANCEL IDRETRY retry
     SetErrorLevel 2
     Abort
@@ -80,6 +88,27 @@ Function ${un}WaitClosed
   FileClose $0
 FunctionEnd
 !macroend
+; 缩略图扩展可能正被资源管理器加载，无法覆盖或删除，但可以改名移走
+!macro FreeThumb un
+Function ${un}FreeThumb
+  Delete "$INSTDIR\VelaThumb-*.old"
+  Delete "$TEMP\VelaThumb-*.old"
+  ${If} ${FileExists} "$INSTDIR\VelaThumb.dll"
+    ClearErrors
+    Delete "$INSTDIR\VelaThumb.dll"
+    ${If} ${Errors}
+      System::Call 'kernel32::GetTickCount() i .r0'
+      ClearErrors
+      Rename "$INSTDIR\VelaThumb.dll" "$TEMP\VelaThumb-$0.old"
+      ${If} ${Errors}
+        Rename "$INSTDIR\VelaThumb.dll" "$INSTDIR\VelaThumb-$0.old"
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+!macroend
+!insertmacro FreeThumb ""
+!insertmacro FreeThumb "un."
 !insertmacro WaitClosed ""
 !insertmacro WaitClosed "un."
 
@@ -99,6 +128,7 @@ FunctionEnd
 Section "$(SecMain)"
   SectionIn RO
   Call WaitClosed
+  Call FreeThumb
   SetOutPath "$INSTDIR"
   File /r "${SRC}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -129,6 +159,7 @@ SectionEnd
 Section "Uninstall"
   Call un.WaitClosed
   ExecWait '"$INSTDIR\Vela.exe" --unregister'
+  Call un.FreeThumb
   Delete "$SMPROGRAMS\Vela.lnk"
   Delete "$DESKTOP\Vela.lnk"
   ; 只删除本程序装过的文件，不递归清空目录

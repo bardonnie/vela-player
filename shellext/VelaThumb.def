@@ -1,0 +1,4 @@
+LIBRARY VelaThumb
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

@@ -10,6 +10,8 @@ static class Program
     public static int Main(string[] args)
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => LogCrash(e.ExceptionObject);
+        // 供资源管理器缩略图扩展调用，不读设置也不显示界面
+        if (args is ["--thumbnail", .. var rest]) { try { return FrameGrabber.Run(rest); } catch (Exception e) { LogCrash(e); return 1; } }
         // 供安装/卸载程序调用，不显示界面
         if (args is ["--register" or "--unregister" or "--set-default"]) return Association(args[0]);
         // 相对路径要在转交给已运行实例之前展开

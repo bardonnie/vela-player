@@ -36,6 +36,10 @@ public static partial class Shell
     }
 
     const string ProgId = "Vela.Media";
+    // 缩略图扩展 VelaThumb.dll，CLSID 与 shellext/VelaThumb.cpp 一致
+    const string ThumbClsid = "{ADE2D3D5-C8FA-41C1-B152-35105F2A48D3}";
+    const string ThumbHandler = @"ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}";
+    const string ThumbBackup = @"Software\Vela\ThumbnailBackup";
 
     /// <summary>在当前用户下登记为可选播放器。Windows 10+ 不允许程序静默改默认项，需用户在系统设置里确认。</summary>
     [SupportedOSPlatform("windows")]
@@ -60,7 +64,47 @@ public static partial class Shell
             o.SetValue(ProgId, "");
         }
         using (var r = Registry.CurrentUser.CreateSubKey(@"Software\RegisteredApplications")) r.SetValue("Vela", @"Software\Vela\Capabilities");
+        RegisterThumbnails(Path.Combine(AppContext.BaseDirectory, "VelaThumb.dll"));
         SHChangeNotify(0x08000000, 0, 0, 0);
+    }
+
+    /// <summary>让资源管理器为视频文件显示画面。写在扩展名下，因此换用别的默认播放器也有效；音频仍用系统的专辑封面。</summary>
+    [SupportedOSPlatform("windows")]
+    static void RegisterThumbnails(string dll)
+    {
+        if (!File.Exists(dll)) return;
+        using (var k = Registry.CurrentUser.CreateSubKey($@"Software\Classes\CLSID\{ThumbClsid}"))
+        {
+            k.SetValue("", "Vela Thumbnail Provider");
+            // 需要文件路径（IInitializeWithFile）；解码在单独的 Vela.exe 进程里进行
+            k.SetValue("DisableProcessIsolation", 1, RegistryValueKind.DWord);
+            using var s = k.CreateSubKey("InprocServer32"); s.SetValue("", dll); s.SetValue("ThreadingModel", "Apartment");
+        }
+        using var backup = Registry.CurrentUser.CreateSubKey(ThumbBackup);
+        foreach (var e in Media.Video)
+        {
+            using var k = Registry.CurrentUser.CreateSubKey($@"Software\Classes\.{e}\{ThumbHandler}");
+            // 当前用户下已有其他软件的扩展时记下来，取消登记时还原
+            if (k.GetValue("") is string old && old != "" && !old.Equals(ThumbClsid, StringComparison.OrdinalIgnoreCase)) backup.SetValue(e, old);
+            k.SetValue("", ThumbClsid);
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    static void UnregisterThumbnails()
+    {
+        using (var backup = Registry.CurrentUser.OpenSubKey(ThumbBackup))
+            foreach (var e in Media.Video)
+            {
+                var path = $@"Software\Classes\.{e}\{ThumbHandler}";
+                using (var k = Registry.CurrentUser.OpenSubKey(path, true))
+                {
+                    if (k?.GetValue("") is not string cur || !cur.Equals(ThumbClsid, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (backup?.GetValue(e) is string old) { k.SetValue("", old); continue; }
+                }
+                Registry.CurrentUser.DeleteSubKeyTree(path, false);
+            }
+        Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\CLSID\{ThumbClsid}", false);
     }
 
     /// <summary>打开系统“默认应用”中 Vela 的页面（Windows 11 直接定位，Windows 10 打开总页面）。</summary>
@@ -71,6 +115,7 @@ public static partial class Shell
     [SupportedOSPlatform("windows")]
     public static void UnregisterFileTypes()
     {
+        UnregisterThumbnails(); // 要在删除 Software\Vela 之前，备份在里面
         Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{ProgId}", false);
         Registry.CurrentUser.DeleteSubKeyTree(@"Software\Vela", false);
         foreach (var e in Media.Video.Concat(Media.Audio))

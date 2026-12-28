@@ -102,7 +102,24 @@ public sealed unsafe class Thumbnailer : IDisposable
         }
     }
 
-    static int CreateContext(MpvClient m, nint api, out nint ctx)
+    /// <summary>软件渲染不处理旋转信息（手机竖拍视频），这里按顺时针角度转正。</summary>
+    internal static Thumbnail Rotate(Thumbnail t, int degrees)
+    {
+        degrees = (degrees % 360 + 360) % 360;
+        if (degrees is not (90 or 180 or 270)) return t;
+        int w = t.Width, h = t.Height, nw = degrees == 180 ? w : h, nh = degrees == 180 ? h : w;
+        var o = new byte[t.Bgra.Length];
+        var src = MemoryMarshal.Cast<byte, int>(t.Bgra); var dst = MemoryMarshal.Cast<byte, int>(o.AsSpan());
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                var (nx, ny) = degrees switch { 90 => (h - 1 - y, x), 180 => (w - 1 - x, h - 1 - y), _ => (y, w - 1 - x) };
+                dst[ny * nw + nx] = src[y * w + x];
+            }
+        return new Thumbnail(t.Time, nw, nh, o);
+    }
+
+    internal static int CreateContext(MpvClient m, nint api, out nint ctx)
     {
         var p = stackalloc RenderParam[] { new(1, api), new(0, 0) };
         nint c = 0; int e = Native.mpv_render_context_create(&c, m.Handle, p);
@@ -127,6 +144,11 @@ public sealed unsafe class Thumbnailer : IDisposable
         if (vw <= 0 || vh <= 0) return null;
         int w = TargetWidth, h = Math.Clamp((int)Math.Round(w * vh / vw), 16, 320);
         if (h == 320) w = Math.Max(16, (int)(h * vw / vh));
+        return Render(m, ctx, time, w, h);
+    }
+
+    internal static Thumbnail? Render(MpvClient m, nint ctx, double time, int w, int h)
+    {
         int stride = (w * 4 + 63) & ~63;
         var mem = (byte*)NativeMemory.AlignedAlloc((nuint)(stride * h), 64);
         nint fmt = Marshal.StringToCoTaskMemUTF8("bgr0");
@@ -140,7 +162,7 @@ public sealed unsafe class Thumbnailer : IDisposable
             var buf = new byte[w * 4 * h];
             for (int y = 0; y < h; y++) new ReadOnlySpan<byte>(mem + y * stride, w * 4).CopyTo(buf.AsSpan(y * w * 4));
             for (int i = 3; i < buf.Length; i += 4) buf[i] = 255;
-            return new Thumbnail(time, w, h, buf);
+            return Rotate(new Thumbnail(time, w, h, buf), (int)m.GetDouble("video-params/rotate"));
         }
         finally { NativeMemory.AlignedFree(mem); Marshal.FreeCoTaskMem(fmt); }
     }

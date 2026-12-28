@@ -26,7 +26,7 @@ public sealed class MediaFixture : IDisposable
         File.Copy(Ep(1), Ep(2)); File.Copy(Ep(1), Ep(10));
         Ff("-f", "lavfi", "-i", "sine=d=20", Song);
     }
-    void Ff(params string[] a)
+    public void Ff(params string[] a)
     {
         var i = new ProcessStartInfo("ffmpeg", ["-v", "error", "-y", .. a]) { WorkingDirectory = Dir }; using var p = Process.Start(i)!; p.WaitForExit(); Assert.Equal(0, p.ExitCode);
     }
@@ -51,6 +51,60 @@ public sealed class PlayerTests(MediaFixture m) : IClassFixture<MediaFixture>
             while (!f()) { Assert.True(Environment.TickCount64 < end, "timeout: " + what + "\n" + P.LogText()); if (_q.TryTake(out var a, 20)) a(); }
         }
         public void Dispose() => P.Dispose();
+    }
+
+    [Fact]
+    public void GrabsRepresentativeFrame()
+    {
+        var dir = Directory.CreateTempSubdirectory("velathumb").FullName;
+        // 开头 40% 是黑场，应跳过它
+        var f = Path.Combine(dir, "thumb 预览.mp4");
+        m.Ff("-f", "lavfi", "-i", "color=black:s=640x360:r=10:d=8", "-f", "lavfi", "-i", "testsrc=s=640x360:r=10:d=12", "-filter_complex", "concat=n=2:v=1", "-c:v", "libx264", "-preset", "ultrafast", "-g", "10", f);
+        var o = Path.Combine(dir, "o.bin");
+        Assert.Equal(0, FrameGrabber.Run(["256", o, f]));
+        var b = File.ReadAllBytes(o);
+        Assert.Equal((FrameGrabber.Magic, 256, 144), (BitConverter.ToInt32(b, 0), BitConverter.ToInt32(b, 4), BitConverter.ToInt32(b, 8)));
+        Assert.Equal(12 + 256 * 144 * 4, b.Length);
+        Assert.True(FrameGrabber.Detail(new Thumbnail(0, 256, 144, b[12..])) > 30);
+        Directory.Delete(dir, true);
+    }
+
+    [Theory]
+    [InlineData(90), InlineData(180), InlineData(270)]
+    public void GrabbedFrameFollowsRotationMetadata(int deg)
+    {
+        var dir = Directory.CreateTempSubdirectory("velathumb").FullName;
+        string a = Path.Combine(dir, "a.mp4"), b = Path.Combine(dir, "b.mp4"), raw = Path.Combine(dir, "ref.raw");
+        m.Ff("-f", "lavfi", "-i", "testsrc=s=320x180:r=10:d=1", "-c:v", "libx264", "-preset", "ultrafast", a);
+        m.Ff("-display_rotation", deg.ToString(), "-i", a, "-c", "copy", b);
+        m.Ff("-i", b, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "bgr0", raw); // ffmpeg 会自动转正
+        var t = FrameGrabber.Grab(b, 320)!; var want = File.ReadAllBytes(raw);
+        Assert.Equal(deg == 180 ? (320, 180) : (180, 320), (t.Width, t.Height));
+        double diff = 0; for (int i = 0; i < want.Length; i++) if (i % 4 != 3) diff += Math.Abs(want[i] - t.Bgra[i]);
+        Assert.True(diff / want.Length < 8, $"mean diff {diff / want.Length}");
+        Directory.Delete(dir, true);
+    }
+
+    [Fact]
+    public void GrabRejectsNonVideoAndDisguisedPlaylists()
+    {
+        var dir = Directory.CreateTempSubdirectory("velathumb").FullName;
+        var bad = Path.Combine(dir, "bad.avi"); File.WriteAllText(bad, "not a video");
+        Assert.Null(FrameGrabber.Grab(bad, 256));
+        Assert.Null(FrameGrabber.Grab(m.Song, 256));
+        // 伪装成视频的播放列表不能让我们去打开别的文件或联网
+        var srv = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); srv.Start();
+        try
+        {
+            var url = $"http://127.0.0.1:{((System.Net.IPEndPoint)srv.LocalEndpoint).Port}/a.ts";
+            foreach (var (n, body) in new[] { ("a.mp4", $"#EXTM3U\n{url}\n"), ("b.mp4", $"#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\n{url}\n#EXT-X-ENDLIST\n"), ("c.mkv", $"#EXTM3U\n{m.Ep(1)}\n"), ("d.mkv", $"# mpv EDL v0\n{m.Ep(1)}\n") })
+            {
+                var p = Path.Combine(dir, n); File.WriteAllText(p, body);
+                Assert.Null(FrameGrabber.Grab(p, 64));
+            }
+            Assert.False(srv.Pending());
+        }
+        finally { srv.Stop(); Directory.Delete(dir, true); }
     }
 
     [Fact]
