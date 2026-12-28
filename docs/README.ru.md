@@ -1,6 +1,6 @@
 # Vela Player
 
-[简体中文](../README.md) · [繁體中文](README.zh-Hant.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · **Русский**
+[English](../README.md) · [简体中文](README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · **Русский**
 
 Медиаплеер для Windows, созданный по образцу [IINA](https://github.com/iina/iina): за воспроизведение отвечает libmpv, интерфейс написан на C# / Avalonia. Исходный код IINA не используется.
 
@@ -48,7 +48,7 @@ Vela.exe [файл или URL…] [--append] [--new-window] [--cmd=команд�
 
 ## Сборка и разработка
 
-См. [инструкции на английском](README.en.md#building).
+См. [инструкции на английском](../README.md#building).
 
 ## Лицензия
 

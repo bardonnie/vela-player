@@ -1,71 +1,71 @@
 # Vela Player
 
-**简体中文** · [繁體中文](docs/README.zh-Hant.md) · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Русский](docs/README.ru.md)
+**English** · [简体中文](docs/README.zh.md) · [繁體中文](docs/README.zh-Hant.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Русский](docs/README.ru.md)
 
-参考 [IINA](https://github.com/iina/iina) 设计的 Windows 播放器：以 libmpv 为播放内核，界面用 C# / Avalonia 编写。未使用 IINA 的源代码。
+A media player for Windows, designed after [IINA](https://github.com/iina/iina): libmpv handles playback, and the interface is written in C# / Avalonia. It does not use any IINA source code.
 
-## 安装
+## Installation
 
-运行 `VelaSetup-<版本>.exe`。需要 64 位的 Windows 10 (2004) 或更新版本，无需安装 .NET，也不需要管理员权限。
+Run `VelaSetup-<version>.exe`. Requires 64-bit Windows 10 (2004) or later. Neither .NET nor administrator rights are needed.
 
-- 默认装到 `%LOCALAPPDATA%\Programs\Vela`；设置和播放历史在 `%APPDATA%\Vela`，升级时会保留，卸载时可选择是否删除。
-- **设为默认播放器**：安装程序会登记所有音视频格式。安装完成页保持勾选“将 Vela 设为默认播放器”，会打开系统的“默认应用”页面，在那里点“设为默认值”，或为各格式选择 Vela。Windows 不允许程序代替用户完成这一步。之后也可以从“设置 → 通用 → 默认播放器”进入。
-- **视频图标显示预览帧**：安装后，资源管理器用“中等图标”及以上视图时，视频文件会显示画面而不是图标。由 Vela 自己解码，rmvb、flv 等也支持。如果没有变化，检查“文件夹选项 → 查看”里的“始终显示图标，从不显示缩略图”是否已取消勾选。
-- **自动更新**：每天检查一次 GitHub 上的新版本，发现后提示，由你决定是否更新。安装程序下载后会核对 SHA-256，不一致就不安装。可在“设置 → 通用 → 更新”里关闭，也可从菜单“检查更新…”手动检查。
-- 静默安装：`VelaSetup-<版本>.exe /S`，静默卸载：`Uninstall.exe /S`。
-- 播放视频网站：把 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 的 `yt-dlp.exe` 放到程序目录或 PATH 中。
-- 需要正常安装的显卡驱动：libmpv 依赖驱动自带的 `vulkan-1.dll`，缺少时启动会给出提示。
-- 程序没有代码签名，首次运行时 SmartScreen 可能会拦截提示。
+- Installs to `%LOCALAPPDATA%\Programs\Vela` by default. Settings and playback history are kept in `%APPDATA%\Vela`; upgrades preserve them, and the uninstaller asks whether to delete them.
+- **Default player**: the installer registers all audio and video formats. Leave “Make Vela the default player (opens Settings)” checked on the last page to open the Windows Default apps page, then choose “Set default” or select Vela for each format. Windows does not let a program do this for you. You can return to it later from Settings → General → Default player.
+- **Video thumbnails**: after installation, Explorer shows a frame of each video instead of an icon in the Medium icons view and larger. Vela decodes the frames itself, so rmvb, flv and others work too. If nothing changes, make sure “Always show icons, never thumbnails” is unchecked in Folder Options → View.
+- **Updates**: Vela checks GitHub for a new version once a day and lets you decide whether to install it. The downloaded installer is verified with SHA-256 and is not run if it does not match. Turn this off in Settings → General → Updates, or check manually with “Check for updates…” in the menu.
+- Silent install: `VelaSetup-<version>.exe /S`. Silent uninstall: `Uninstall.exe /S`.
+- To play from video sites, put `yt-dlp.exe` from [yt-dlp](https://github.com/yt-dlp/yt-dlp) in the program folder or in PATH.
+- A working graphics driver is required: libmpv depends on the driver's `vulkan-1.dll`. Vela tells you at startup if it is missing.
+- The program is not code-signed, so SmartScreen may show a warning the first time you run it.
 
-## 功能
+## Features
 
-| 类别 | 内容 |
+| Category | Details |
 |---|---|
-| 打开 | 文件、文件夹、网址、拖放、命令行、单窗口复用、设为默认播放器 |
-| 播放 | 断点续播、历史记录、章节、A-B 循环、单个/列表循环、随机、逐帧、0.25–4 倍速、跳转到时间 |
-| 界面 | 可拖动的悬浮控制条或底部控制条、自动隐藏、进度条缩略图、画中画、音乐模式、置顶、全屏 |
-| 语言 | 简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch、Português (Brasil)、Русский，默认跟随系统 |
-| 视频 | 硬件解码、比例、裁剪、旋转、镜像、反交错、亮度/对比度/饱和度/伽马/色相、截图 |
-| 音频 | 多音轨、外部音轨、输出设备、延迟、10 段均衡器与预设 |
-| 字幕 | 内嵌/外挂、双字幕、延迟、位置、样式、编码、在线查找 (OpenSubtitles、assrt，需自备 API Key) |
-| 高级 | 自定义快捷键、音视频滤镜、媒体信息、日志、mpv.conf 与 Lua/JS 脚本、系统媒体控制 (SMTC) |
+| Opening | Files, folders, URLs, drag and drop, command line, single-window mode, default player |
+| Playback | Resume, history, chapters, A-B loop, file/list loop, shuffle, frame stepping, 0.25–4× speed, jump to time |
+| Interface | Movable floating or bottom controller, auto-hide, seek bar thumbnails, picture-in-picture, music mode, always on top, full screen |
+| Languages | 简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch, Português (Brasil), Русский; follows the system by default |
+| Video | Hardware decoding, aspect ratio, crop, rotation, mirroring, deinterlacing, brightness/contrast/saturation/gamma/hue, screenshots |
+| Audio | Multiple and external tracks, output device, delay, 10-band equalizer with presets |
+| Subtitles | Embedded/external, dual subtitles, delay, position, style, encoding, online search (OpenSubtitles, assrt; your own API key required) |
+| Advanced | Custom shortcuts, audio/video filters, media information, log, mpv.conf and Lua/JS scripts, system media controls (SMTC) |
 
-与 IINA 相比没有做的：IINA 的 JavaScript 插件系统、浏览器扩展、Touch Bar / Force Touch、鼠标框选裁剪、HDR 直通输出。
+Not included, compared with IINA: its JavaScript plugin system, browser extensions, Touch Bar / Force Touch, drag-to-select cropping and HDR passthrough.
 
-## 常用快捷键
+## Common shortcuts
 
-`空格` 播放/暂停 · `←/→` 5 秒 · `↑/↓` 音量 · `F`/双击 全屏 · `[`/`]` 速度 · `,`/`.` 逐帧 · `Ctrl+L` A-B 循环 · `Ctrl+S` 截图 · `Ctrl+P` 播放列表 · `Ctrl+E` 视频设置 · `Ctrl+Shift+P` 画中画 · `Ctrl+M` 音乐模式 · `Ctrl+,` 设置
+`Space` play/pause · `←/→` 5 seconds · `↑/↓` volume · `F`/double-click full screen · `[`/`]` speed · `,`/`.` frame step · `Ctrl+L` A-B loop · `Ctrl+S` screenshot · `Ctrl+P` playlist · `Ctrl+E` video settings · `Ctrl+Shift+P` picture-in-picture · `Ctrl+M` music mode · `Ctrl+,` settings
 
-全部可在“设置 → 快捷键”中修改。命令可以是 `@` 开头的播放器动作，也可以是任意 mpv 命令。
+All of them can be changed in Settings → Key bindings. A command can be a player action starting with `@` or any mpv command.
 
-## 命令行
+## Command line
 
 ```
-Vela.exe [文件或网址…] [--append] [--new-window] [--cmd=命令]
+Vela.exe [file or URL…] [--append] [--new-window] [--cmd=command]
 ```
 
-`--cmd` 会发给已打开的窗口，例如 `Vela.exe "--cmd=cycle pause"`。
+`--cmd` is sent to the window that is already open, for example `Vela.exe "--cmd=cycle pause"`.
 
-## 构建
+## Building
 
-1. 安装 .NET SDK 10 、NSIS 3 和 mingw-w64（macOS 上是 `brew install makensis mingw-w64`）。
-2. 从 [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases) 下载 `mpv-dev-x86_64-*.7z`，把其中的 `libmpv-2.dll` 放到 `native/win-x64/`。
-3. Windows 上运行 `scripts/build-windows.ps1`，macOS/Linux 上运行 `scripts/build-windows.sh`，生成 `dist/VelaSetup-<版本>.exe`。
+1. Install the .NET SDK 10, NSIS 3 and mingw-w64 (on macOS: `brew install makensis mingw-w64`).
+2. Download `mpv-dev-x86_64-*.7z` from [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases) and put its `libmpv-2.dll` in `native/win-x64/`.
+3. Run `scripts/build-windows.ps1` on Windows or `scripts/build-windows.sh` on macOS/Linux. This creates `dist/VelaSetup-<version>.exe`.
 
-测试需要 libmpv 和 ffmpeg：`dotnet test tests/Vela.Tests`。在 macOS 上开发调试：`brew install mpv ffmpeg`，再运行 `dotnet run --project src/Vela -f net10.0`。
+The tests need libmpv and ffmpeg: `dotnet test tests/Vela.Tests`. To develop on macOS, run `brew install mpv ffmpeg`, then `dotnet run --project src/Vela -f net10.0`.
 
-## 代码结构
+## Code layout
 
-- `src/Vela/Mpv` libmpv 绑定
-- `src/Vela/Core` 播放核心、设置、历史、缩略图、在线字幕（与界面无关）
-- `src/Vela/Controls` 视频渲染与进度条控件
-- `src/Vela/Views` 窗口与面板
-- `shellext` 资源管理器缩略图扩展 (C++)
-- `src/Vela/Lang` 各语言翻译，以英文原文为键；简体中文和英文写在代码的 `L.T("中文", "English")` 里。新增语言时加一个 JSON，并登记到 `Core/L.cs`
-- `installer` 安装程序脚本 (NSIS)
-- `src/Vela/Platform` 单实例、文件关联、防休眠、系统媒体控制
-- `docs` 其他语言的 README
+- `src/Vela/Mpv` libmpv bindings
+- `src/Vela/Core` playback core, settings, history, thumbnails, online subtitles (independent of the UI)
+- `src/Vela/Controls` video rendering and seek bar controls
+- `src/Vela/Views` windows and panels
+- `shellext` Explorer thumbnail extension (C++)
+- `src/Vela/Lang` translations, keyed by the English text; Simplified Chinese and English live in the code as `L.T("中文", "English")`. To add a language, add a JSON file and register it in `Core/L.cs`
+- `installer` installer script (NSIS)
+- `src/Vela/Platform` single instance, file associations, sleep prevention, system media controls
+- `docs` this README in other languages
 
-## 许可证
+## License
 
-Vela 以 [GPL-3.0](LICENSE) 发布。随包附带的 `libmpv-2.dll` 来自 [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake)，是 GPL 构建，再分发时同样需遵守 GPL（包括提供源代码）。图标取自 Material Icons (Apache-2.0)。
+Vela is released under [GPL-3.0](LICENSE). The bundled `libmpv-2.dll` comes from [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake) and is a GPL build; redistributing it must also comply with the GPL, including providing the source code. Icons are from Material Icons (Apache-2.0).

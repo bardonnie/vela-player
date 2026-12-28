@@ -1,6 +1,6 @@
 # Vela Player
 
-[简体中文](../README.md) · [繁體中文](README.zh-Hant.md) · [English](README.en.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md)
+[English](../README.md) · [简体中文](README.zh.md) · [繁體中文](README.zh-Hant.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md)
 
 [IINA](https://github.com/iina/iina) を参考に設計した Windows 用メディアプレーヤーです。再生には libmpv を使い、画面は C# / Avalonia で書かれています。IINA のソースコードは使用していません。
 
@@ -48,7 +48,7 @@ Vela.exe [ファイルまたは URL…] [--append] [--new-window] [--cmd=コマ�
 
 ## ビルドと開発
 
-[英語版の説明](README.en.md#building)をご覧ください。
+[英語版の説明](../README.md#building)をご覧ください。
 
 ## ライセンス
 

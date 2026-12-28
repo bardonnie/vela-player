@@ -1,6 +1,6 @@
 # Vela Player
 
-[简体中文](../README.md) · [繁體中文](README.zh-Hant.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Español** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md)
+[English](../README.md) · [简体中文](README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Español** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md)
 
 Reproductor multimedia para Windows inspirado en [IINA](https://github.com/iina/iina): libmpv se encarga de la reproducción y la interfaz está escrita en C# / Avalonia. No utiliza código fuente de IINA.
 
@@ -48,7 +48,7 @@ Vela.exe [archivo o URL…] [--append] [--new-window] [--cmd=comando]
 
 ## Compilación y desarrollo
 
-Consulta las [instrucciones en inglés](README.en.md#building).
+Consulta las [instrucciones en inglés](../README.md#building).
 
 ## Licencia
 

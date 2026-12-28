@@ -1,6 +1,6 @@
 # Vela Player
 
-[简体中文](../README.md) · **繁體中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md)
+[English](../README.md) · [简体中文](README.zh.md) · **繁體中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md)
 
 參考 [IINA](https://github.com/iina/iina) 設計的 Windows 播放器：以 libmpv 為播放核心，介面以 C# / Avalonia 撰寫。未使用 IINA 的原始碼。
 
@@ -48,7 +48,7 @@ Vela.exe [檔案或網址…] [--append] [--new-window] [--cmd=指令]
 
 ## 建置與開發
 
-請參閱[英文版說明](README.en.md#building)。
+請參閱[英文版說明](../README.md#building)。
 
 ## 授權條款
 
